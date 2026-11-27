@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /portal.html
+Disallow: /workspace.html
+Disallow: /admin.html
+Sitemap: /sitemap.xml

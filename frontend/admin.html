@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platform Administration | Cybersoft Shield</title><link rel="stylesheet" href="/site.css">
+<style>.admin-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.admin-card{background:#0d1c2d;border:1px solid var(--line);border-radius:14px;padding:16px}.admin-card b{display:block;font-size:26px}.admin-box{background:#0d1c2d;border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted)}select{background:#071726;color:#eef6fc;border:1px solid #2d4961;border-radius:8px;padding:7px}.small{font-size:12px}@media(max-width:800px){.admin-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:460px){.admin-grid{grid-template-columns:1fr}}</style></head><body>
+<header class="site-header"><div class="container nav"><a class="brand" href="/"><span class="brand-mark">⬡</span><span>CYBERSOFT SHIELD<small style="display:block;color:#91a8ba;font-size:9px;letter-spacing:.2em;font-weight:600">PLATFORM ADMINISTRATION</small></span></a><div class="nav-actions"><a class="btn secondary" href="/workspace.html">Customer workspace</a><a class="btn primary" href="/portal.html">Portal</a></div></div></header>
+<main class="container"><section class="page-hero"><span class="eyebrow">CONTROL PLANE</span><h1>Platform <span class="gradient">operations.</span></h1><p class="lead">Customers, revenue indicators, leads, support tickets, background jobs and feed synchronization.</p><button id="refresh" class="btn primary">Refresh overview</button><button id="syncKev" class="btn">Sync CISA KEV</button><div id="msg" aria-live="polite"></div></section>
+<section class="admin-grid" id="metrics"></section>
+<section class="admin-box"><h2>Customers</h2><div id="customers"></div></section>
+<section class="admin-box"><h2>CRM leads</h2><div id="leads"></div></section>
+<section class="admin-box"><h2>Support tickets</h2><div id="tickets"></div></section>
+<section class="admin-box"><h2>Background scan jobs</h2><div id="jobs"></div></section>
+<section class="admin-box"><h2>Subscription plans</h2><div id="plans"></div></section>
+</main>
+<script>
+const API="/api";const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function cookie(n){let m=document.cookie.match(new RegExp("(?:^|; )"+n+"=([^;]+)"));return m?decodeURIComponent(m[1]):""}
+async function api(path,opts={}){let h=new Headers(opts.headers||{});if(opts.body)h.set("Content-Type","application/json");if(!["GET","HEAD"].includes((opts.method||"GET").toUpperCase())&&cookie("cs_csrf"))h.set("X-CSRF-Token",cookie("cs_csrf"));let r=await fetch(API+path,{...opts,headers:h,credentials:"include",cache:"no-store"});let d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||r.status);return d}
+function note(s,err=false){$("msg").innerHTML=`<div class="notice ${err?"error":""}">${esc(s)}</div>`}
+function table(rows,cols){return `<div style="overflow:auto"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+async function load(){
+ try{
+  let [m,a,c,l,t,j,p]=await Promise.all([api("/admin/overview"),api("/admin/analytics"),api("/admin/customers"),api("/admin/leads"),api("/admin/tickets"),api("/admin/jobs"),api("/admin/plans")]);
+  let metrics={...m,estimated_mrr_minor:a.estimated_mrr_minor,lifetime_verified_payments_minor:a.lifetime_verified_payments_minor};
+  $("metrics").innerHTML=Object.entries(metrics).map(([k,v])=>`<div class="admin-card"><span class="muted small">${esc(k.replaceAll("_"," "))}</span><b>${esc(v)}</b>${k.endsWith("_minor")?'<span class="muted small">minor units; currencies not normalized</span>':""}</div>`).join("");
+  $("customers").innerHTML=table(c,[["Organization",x=>esc(x.name)],["Members",x=>x.members],["Assets",x=>x.assets],["Created",x=>esc(x.created_at)]]);
+  $("leads").innerHTML=table(l,[["Lead",x=>`<b>${esc(x.name)}</b><br>${esc(x.email)}<br>${esc(x.company)}<p>${esc(x.message)}</p>`],["Interest",x=>esc(x.service_interest)],["Status",x=>`<select data-lead-status="${esc(x.id)}">${["new","contacted","qualified","proposal","won","lost","spam"].map(s=>`<option ${s===x.status?"selected":""}>${s}</option>`).join("")}</select>`],["Save",x=>`<button class="btn" data-lead-save="${esc(x.id)}">Update</button>`]]);
+  $("tickets").innerHTML=table(t,[["Ticket",x=>`<b>${esc(x.title)}</b><br><span class="muted small">${esc(x.org_id)}</span>`],["Priority",x=>esc(x.priority)],["Status",x=>`<select data-ticket-status="${esc(x.id)}">${["open","in_progress","waiting_customer","resolved","closed"].map(s=>`<option ${s===x.status?"selected":""}>${s}</option>`).join("")}</select>`],["Actions",x=>`<button class="btn" data-ticket-save="${esc(x.id)}">Update</button> <button class="btn" data-ticket-view="${esc(x.id)}">View / reply</button>`]]);
+  $("jobs").innerHTML=table(j,[["Job",x=>esc(x.id)],["Organization",x=>esc(x.org_id)],["Profile",x=>esc(x.profile)],["Status",x=>esc(x.status)],["Created",x=>esc(x.created_at)]]);
+  $("plans").innerHTML=table(p,[["Plan",x=>esc(x.name)],["Price",x=>esc(x.currency)+" "+(x.currency==="LKR"?x.amount_minor:(x.amount_minor/100).toFixed(2))],["Interval",x=>esc(x.interval)],["Active",x=>x.active?"Yes":"No"],["Features",x=>esc(Object.keys(x.features||{}).filter(k=>x.features[k]).join(", "))]]);
+  document.querySelectorAll("[data-lead-save]").forEach(b=>b.onclick=async()=>{await api("/admin/leads/"+b.dataset.leadSave,{method:"PATCH",body:JSON.stringify({status:document.querySelector(`[data-lead-status="${b.dataset.leadSave}"]`).value})});note("Lead status updated.")});
+  document.querySelectorAll("[data-ticket-save]").forEach(b=>b.onclick=async()=>{await api("/admin/tickets/"+b.dataset.ticketSave,{method:"PATCH",body:JSON.stringify({status:document.querySelector(`[data-ticket-status="${b.dataset.ticketSave}"]`).value})});note("Ticket status updated.")});
+  document.querySelectorAll("[data-ticket-view]").forEach(b=>b.onclick=async()=>{let d=await api("/admin/tickets/"+b.dataset.ticketView);let msg=prompt("Ticket: "+d.title+"\\n\\n"+d.messages.map(m=>(m.is_internal?"[INTERNAL] ":"")+m.message).join("\\n---\\n")+"\\n\\nReply to customer (prefix with /internal to add internal note):");if(msg){let internal=msg.startsWith("/internal ");if(internal)msg=msg.slice(10);await api("/admin/tickets/"+b.dataset.ticketView+"/messages",{method:"POST",body:JSON.stringify({message:msg,is_internal:internal})});note("Ticket message added.");}});
+ }catch(e){note(e.message,true)}
+}
+$("refresh").onclick=load;
+$("syncKev").onclick=async()=>{try{let r=await api("/threat-intel/kev/sync",{method:"POST"});note("CISA KEV sync queued: "+r.task_id)}catch(e){note(e.message,true)}};
+load();
+</script></body></html>
