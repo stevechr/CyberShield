@@ -8,7 +8,7 @@ from app.models import User,Organization,Membership,ScanJob,Finding,Asset,AuditE
 from app.enterprise_models import Lead,Payment,Subscription,Plan,Ticket,TicketMessage,Agent,Incident
 from app.config import settings
 from app.audit import record_audit
-from app.security import hash_password,validate_password,set_cookies
+from app.security import hash_password,set_cookies
 
 router=APIRouter(prefix="/api/admin",tags=["platform-admin"])
 
@@ -48,10 +48,10 @@ def admin_bootstrap(payload:AdminBootstrapIn,response:Response,db:Session=Depend
     if db.query(User).filter(func.lower(User.email).in_(admins)).first():
         raise HTTPException(409,"Admin password is already set. Sign in normally.")
     try:
-        validate_password(payload.password)
+        pw=hash_password(payload.password)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
-    user=User(email=email,password_hash=hash_password(payload.password),email_verified=True,is_active=True)
+    user=User(email=email,password_hash=pw,email_verified=True,is_active=True)
     org=Organization(name="Cybersoft Shield Command")
     db.add_all([user,org]); db.flush()
     db.add(Membership(org_id=org.id,user_id=user.id,role="owner"))
