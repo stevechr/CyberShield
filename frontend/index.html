@@ -24,7 +24,8 @@
     .trust-stat{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
     .trust-stat b{display:block;font-size:17px;color:var(--heading);letter-spacing:-.02em}
     .trust-stat span{font-size:12px;color:var(--muted)}
-    .risk-panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:24px;box-shadow:var(--shadow)}
+    .risk-panel{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:26px;box-shadow:var(--shadow-lg),var(--inner-glow);backdrop-filter:blur(12px)}
+    .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--emerald);margin-right:6px;box-shadow:0 0 0 3px rgba(16,185,129,.2)}
     .risk-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:10px;font-size:13px}
     .risk-row b{color:var(--heading);display:block}
     .risk-row small{color:var(--muted);font-size:11.5px}
@@ -69,7 +70,7 @@
       <aside class="risk-panel" aria-label="Common Blind Spots">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
           <span class="eyebrow">COMMON BLIND SPOTS</span>
-          <span class="risk-pill rp-ok">LIVE VERIFICATION</span>
+          <span class="risk-pill rp-ok"><span class="live-dot"></span>LIVE VERIFICATION</span>
         </div>
         <h3 style="margin:10px 0 4px">What Could Be Exposed Right Now?</h3>
         <p class="muted small" style="margin:0 0 12px">Most teams assume they are protected — until an external check proves otherwise.</p>

@@ -9,5 +9,6 @@ node_modules/
 .DS_Store
 desktop/build/
 desktop/*.spec
+.vercel
 
 .vercel
