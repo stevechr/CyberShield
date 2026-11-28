@@ -178,7 +178,7 @@ def analytics(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
 
 @router.get("/monitors")
 def list_all_monitors(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
-    rows=db.execute(text("SELECT id,url,email,plan_slug,interval_minutes,enabled,last_status,last_http_code,last_checked_at,created_at FROM website_monitors ORDER BY created_at DESC LIMIT 300")).fetchall()
+    rows=db.execute(text("SELECT id,target_url,email,plan_slug,interval_minutes,enabled,last_status,last_status_code,last_checked_at,created_at FROM website_monitors ORDER BY created_at DESC LIMIT 300")).fetchall()
     return [{"id":r[0],"url":r[1],"email":r[2],"plan_slug":r[3],"interval_minutes":r[4],"enabled":bool(r[5]),
         "last_status":r[6],"last_http_code":r[7],"last_checked_at":str(r[8] or ""),"created_at":str(r[9] or "")} for r in rows]
 
