@@ -73,7 +73,7 @@ def overview(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
     mon_down=db.execute(text("SELECT COUNT(*) FROM website_monitors WHERE last_status='down'")).scalar() or 0
     mon_def=db.execute(text("SELECT COUNT(*) FROM website_monitors WHERE last_status='defaced'")).scalar() or 0
     lic_total=db.execute(text("SELECT COUNT(*) FROM desktop_licenses")).scalar() or 0
-    lic_bound=db.execute(text("SELECT COUNT(*) FROM desktop_licenses WHERE bound_device_id IS NOT NULL")).scalar() or 0
+    lic_bound=db.execute(text("SELECT COUNT(*) FROM desktop_licenses WHERE device_id IS NOT NULL")).scalar() or 0
     leads_total=count(Lead)
     leads_won=db.query(func.count(Lead.id)).filter(Lead.status=="won").scalar() or 0
     return {"organizations":count(Organization),"users":count(User),"assets":count(Asset),
@@ -201,12 +201,12 @@ def delete_monitor(monitor_id:str,db:Session=Depends(get_db),admin:User=Depends(
 
 @router.get("/desktop-licenses")
 def list_desktop_licenses(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
-    rows=db.execute(text("SELECT license_key,email,tier,bound_device_id,bound_device_name,transfer_count,created_at FROM desktop_licenses ORDER BY created_at DESC LIMIT 300")).fetchall()
-    return [{"license_key":r[0],"email":r[1],"tier":r[2],"bound_device_id":r[3],"bound_device_name":r[4],"transfer_count":r[5],"created_at":str(r[6] or "")} for r in rows]
+    rows=db.execute(text("SELECT license_key,email,tier,device_id,device_name,activated_at,created_at FROM desktop_licenses ORDER BY created_at DESC LIMIT 300")).fetchall()
+    return [{"license_key":r[0],"email":r[1],"tier":r[2],"bound_device_id":r[3],"bound_device_name":r[4],"transfer_count":1 if r[5] else 0,"created_at":str(r[6] or "")} for r in rows]
 
 @router.post("/desktop-licenses/{license_key}/unbind")
 def unbind_desktop_license(license_key:str,db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
-    res=db.execute(text("UPDATE desktop_licenses SET bound_device_id=NULL,bound_device_name=NULL WHERE license_key=:lk"),{"lk":license_key})
+    res=db.execute(text("UPDATE desktop_licenses SET device_id=NULL,device_name=NULL,certificate_json=NULL WHERE license_key=:lk"),{"lk":license_key})
     if res.rowcount==0: raise HTTPException(404,"License not found.")
     record_audit(db,actor_id=admin.id,action="admin.desktop_license_unbound",resource_type="desktop_license",resource_id=license_key)
     db.commit()
