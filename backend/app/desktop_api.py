@@ -25,6 +25,8 @@ DESKTOP_PRICE_MINOR = 4999
 DESKTOP_DIR = pathlib.Path(__file__).resolve().parents[2] / "desktop"
 DESKTOP_SCRIPT_PATH = DESKTOP_DIR / "shield_va_desktop.py"
 DESKTOP_WIN_EXE_PATH = DESKTOP_DIR / "dist" / "CybersoftShieldVA.exe"
+DESKTOP_LINUX_BIN_PATH = DESKTOP_DIR / "dist" / "CybersoftShieldVA-linux"
+DESKTOP_MAC_ZIP_PATH = DESKTOP_DIR / "dist" / "CybersoftShieldVA-macos.zip"
 
 
 class LicenseIssueIn(BaseModel):
@@ -94,6 +96,18 @@ def download_desktop_tool(platform_name: str):
             DESKTOP_WIN_EXE_PATH,
             media_type="application/vnd.microsoft.portable-executable",
             filename=f"CybersoftShieldVA-{DESKTOP_VERSION}.exe",
+        )
+    if plat == "linux" and DESKTOP_LINUX_BIN_PATH.exists():
+        return FileResponse(
+            DESKTOP_LINUX_BIN_PATH,
+            media_type="application/octet-stream",
+            filename=f"CybersoftShieldVA-{DESKTOP_VERSION}-linux",
+        )
+    if plat == "macos" and DESKTOP_MAC_ZIP_PATH.exists():
+        return FileResponse(
+            DESKTOP_MAC_ZIP_PATH,
+            media_type="application/zip",
+            filename=f"CybersoftShieldVA-{DESKTOP_VERSION}-macos.zip",
         )
     if not DESKTOP_SCRIPT_PATH.exists():
         raise HTTPException(500, "Desktop package source not found.")
