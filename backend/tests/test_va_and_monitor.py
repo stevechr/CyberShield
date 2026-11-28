@@ -290,12 +290,14 @@ def test_desktop_scan_host_custom_port_and_headers():
 
 def test_admin_2fa_login_and_business_controls():
     import pyotp
+    import uuid
     from cryptography.fernet import Fernet
     from app.config import settings
 
+    adm_email = f"admin-{uuid.uuid4().hex[:8]}@cybersoftshield.com"
     orig_admins = settings.platform_admin_emails
     orig_mfa_key = settings.mfa_encryption_key
-    settings.platform_admin_emails = "boss2@cybersoftshield.com"
+    settings.platform_admin_emails = adm_email
     settings.mfa_encryption_key = Fernet.generate_key().decode()
     try:
         with TestClient(app, base_url="http://localhost") as client:
@@ -303,13 +305,13 @@ def test_admin_2fa_login_and_business_controls():
             assert bs.status_code == 200 and bs.json()["needs_setup"] is True
 
             boot = client.post("/api/admin/bootstrap", json={
-                "email": "boss2@cybersoftshield.com",
+                "email": adm_email,
                 "password": "AdminStrongPassword!99",
             })
             assert boot.status_code == 201 and boot.json()["ok"] is True
 
             boot2 = client.post("/api/admin/bootstrap", json={
-                "email": "boss2@cybersoftshield.com",
+                "email": adm_email,
                 "password": "AdminStrongPassword!99",
             })
             assert boot2.status_code == 409
@@ -324,7 +326,7 @@ def test_admin_2fa_login_and_business_controls():
 
             client.cookies.clear()
             login2 = client.post("/api/auth/login", json={
-                "email": "boss2@cybersoftshield.com",
+                "email": adm_email,
                 "password": "AdminStrongPassword!99",
             })
             assert login2.status_code == 200 and login2.json()["mfa_required"] is True
