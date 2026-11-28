@@ -23,6 +23,10 @@ from app.compliance_api import router as compliance_router
 from app.admin_api import router as admin_router
 from app.team_api import router as team_router
 from app.system_api import router as system_router
+from app.free_scan_api import router as free_scan_router, pay_router as pay_scan_router
+from app.monitor_247_api import router as monitor_247_router, start_monitor_background_loop
+from app.tools_api import router as tools_router
+from app.desktop_api import router as desktop_router
 from app.security import check_csrf
 
 app=FastAPI(title="Cybersoft Shield",version="3.0.0-zero-touch",
@@ -56,6 +60,7 @@ async def security_headers(request:Request,call_next):
     response.headers["X-Frame-Options"]="DENY"
     response.headers["Referrer-Policy"]="strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"]="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     response.headers["Cache-Control"]="no-store" if request.url.path.startswith("/api/") else "no-cache"
     if settings.cookie_secure:
         response.headers["Strict-Transport-Security"]="max-age=31536000"
@@ -79,7 +84,7 @@ def ready():
 app.include_router(router)
 for api_router in [public_router,billing_router,support_router,soc_router,monitoring_router,
     easm_router,intel_router,ai_router,malware_router,agents_router,reports_router,
-    compliance_router,admin_router,team_router,system_router]:
+    compliance_router,admin_router,team_router,system_router,free_scan_router,pay_scan_router,monitor_247_router,tools_router,desktop_router]:
     app.include_router(api_router)
 
 @app.on_event("startup")
@@ -124,3 +129,4 @@ def seed_enterprise_plans():
     db=SessionLocal()
     try: seed_plans(db)
     finally: db.close()
+    start_monitor_background_loop()

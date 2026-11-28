@@ -1,0 +1,191 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay &amp; Scan | Cybersoft Shield</title>
+<meta name="description" content="Choose Basic, Standard, or Advanced pay-per-scan security assessment. No login or subscription required.">
+<meta name="theme-color" content="#f6f8fb">
+<link rel="stylesheet" href="/site.css?v=4">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("cs_theme")==="dark"?"dark":"light");}catch(_){}</script>
+<script defer src="/site.js?v=3"></script>
+<style>
+.ps-wrap{max-width:900px;margin:0 auto;padding:24px 24px 80px}
+.ps-hero{text-align:left;padding:32px 0 24px}
+.ps-hero h1{font-size:clamp(28px,4.2vw,42px);margin:10px 0 10px}
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.tier-card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:20px;cursor:pointer;transition:border-color .15s,background .15s;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.tier-card:hover{border-color:var(--line-hover)}
+.tier-card.active{border-color:var(--accent);background:var(--panel2)}
+.tier-card .tprice{font-size:26px;font-weight:700;margin:8px 0 6px;color:var(--heading);letter-spacing:-.025em}
+.tier-card .tprice small{font-size:12px;color:var(--muted);font-weight:500}
+.tier-feats{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);list-style:none;font-size:12.5px;color:var(--muted)}
+.tier-feats li{padding:3px 0}
+.tier-feats li:before{content:"— ";color:var(--heading);font-weight:600}
+.scan-card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:28px;margin-bottom:18px;box-shadow:var(--shadow)}
+.ps-form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.results-card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:28px;margin-bottom:18px;display:none;box-shadow:var(--shadow)}
+.checks-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+.check-cell{border:1px solid var(--line);border-radius:8px;padding:13px 14px;display:flex;gap:10px;align-items:flex-start;background:var(--bg)}
+.finding-row{border:1px solid var(--line);border-left:3px solid var(--line);padding:14px 16px;border-radius:8px;margin-bottom:10px;background:var(--bg)}
+.finding-row.critical{border-left-color:#ef4444}.finding-row.high{border-left-color:#f97316}.finding-row.medium{border-left-color:#eab308}.finding-row.low{border-left-color:#3b82f6}.finding-row.info{border-left-color:#64748b}
+@media(max-width:720px){.tier-grid,.checks-grid,.ps-form-row{grid-template-columns:1fr}}
+</style>
+</head><body>
+<header class="site-header"><div class="container nav">
+<a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span><span>CYBERSOFT SHIELD<small style="display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600">SECURITY COMMAND</small></span></a>
+<nav class="nav-links"><a href="/free-scan.html">Free Scan</a><a href="/pay-scan.html" class="active-nav">Pay &amp; Scan</a><a href="/monitor.html">24/7 Monitor</a><a href="/tools.html">Free Tools</a><a href="/download.html">Download</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Contact</a></nav>
+</div></header>
+
+<div class="ps-wrap">
+  <div class="ps-hero">
+    <span class="eyebrow">PAY PER SCAN · NO LOGIN REQUIRED</span>
+    <h1>Select a tier, Pay &amp; Scan</h1>
+    <p class="lead muted" style="margin:0 auto">Choose Basic, Standard, or Advanced. Pay only for the scan you run — results appear immediately below.</p>
+  </div>
+
+  <div class="tier-grid" id="tierGrid">Loading tiers…</div>
+
+  <div class="scan-card">
+    <div class="ps-form-row">
+      <div><label>Target hostname or URL</label><input id="psHost" placeholder="https://example.com" style="font-family:ui-monospace,monospace"></div>
+      <div><label>Receipt email</label><input id="psEmail" type="email" placeholder="you@company.com"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:14px 0;font-size:13px;color:var(--muted)">
+      <input type="checkbox" id="psConsent" style="width:16px;height:16px"> I confirm I am authorised to run this security scan on the target hostname.
+    </label>
+    <button class="btn primary" id="psBtn" style="width:100%;padding:14px;font-size:15px">Pay &amp; Scan Now</button>
+    <div id="psMsg" style="margin-top:12px"></div>
+  </div>
+
+  <div class="results-card" id="psResults">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+      <div>
+        <span class="eyebrow" id="psOrderBadge">PAID · SCAN COMPLETE</span>
+        <h2 id="psResHost" style="margin:8px 0 4px"></h2>
+        <div class="muted small" id="psResMeta"></div>
+      </div>
+      <button class="btn secondary" id="psDownloadJson" type="button">Download Evidence JSON</button>
+    </div>
+    <div class="checks-grid" id="psMetaGrid"></div>
+    <div class="checks-grid" id="psChecksGrid"></div>
+    <div id="psExtra"></div>
+    <h3 style="margin:18px 0 12px">Findings</h3>
+    <div id="psFindings"></div>
+  </div>
+
+  <div class="box">
+    <span class="eyebrow">WHY AUTOMATED VA · BUILT FOR TRUST</span>
+    <h2 style="font-size:20px;margin:8px 0 10px">Deep visibility without the risk of destructive testing.</h2>
+    <p class="muted small" style="margin:0 0 14px">One missed config — an exposed database port, missing DMARC policy, or leaked environment file — can undermine an entire application. Each pay-per-scan tier runs safe, bounded checks and exports raw JSON proof you can verify and fix immediately.</p>
+    <div class="checks-grid" style="margin-bottom:0">
+      <div class="check-cell"><div style="width:8px;height:8px;border-radius:50%;background:#10b981;margin-top:6px"></div><div><b>Production-Safe Execution</b><div class="muted small">Strict timeouts, bounded payloads, and read-only inspection only.</div></div></div>
+      <div class="check-cell"><div style="width:8px;height:8px;border-radius:50%;background:#10b981;margin-top:6px"></div><div><b>Full Evidence Included</b><div class="muted small">Every finding includes the exact header, DNS record, path status, or port banner observed.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API="/api";
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let plans=[], selectedSlug=new URLSearchParams(location.search).get("tier")||"standard-scan";
+
+function selectTier(slug){
+  selectedSlug=slug;
+  document.querySelectorAll(".tier-card").forEach(el=>el.classList.toggle("active",el.dataset.slug===slug));
+  const p=plans.find(x=>x.slug===slug);
+  if(p) document.getElementById("psBtn").textContent=`Pay $${(p.amount_minor/100).toFixed(2)} & Scan Now (${p.name})`;
+}
+
+async function loadTiers(){
+  const r=await fetch(API+"/billing/plans",{cache:"no-store"});
+  plans=await r.json();
+  if(!plans.some(p=>p.slug===selectedSlug) && plans.length) selectedSlug=plans[0].slug;
+  document.getElementById("tierGrid").innerHTML=plans.map(p=>{
+    const feats=Object.entries(p.features||{}).filter(([,v])=>v).slice(0,5).map(([k])=>`<li>${esc(k.replaceAll("_"," "))}</li>`).join("");
+    return `<div class="tier-card ${p.slug===selectedSlug?"active":""}" data-slug="${esc(p.slug)}">
+      <span class="eyebrow">${esc(p.name)}</span>
+      <div class="tprice">$${(p.amount_minor/100).toFixed(2)} <small>/ ${esc(p.interval)}</small></div>
+      <p class="muted small" style="margin:0">${esc(p.description)}</p>
+      <ul class="tier-feats">${feats}</ul>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".tier-card").forEach(el=>el.onclick=()=>selectTier(el.dataset.slug));
+  selectTier(selectedSlug);
+}
+
+document.getElementById("psBtn").onclick=async()=>{
+  const host=document.getElementById("psHost").value.trim();
+  const email=document.getElementById("psEmail").value.trim();
+  const msgEl=document.getElementById("psMsg");
+  if(!host||!email){msgEl.innerHTML=`<div class="notice error">Enter both target hostname and receipt email.</div>`;return;}
+  if(!document.getElementById("psConsent").checked){msgEl.innerHTML=`<div class="notice error">Please confirm authorisation first.</div>`;return;}
+  msgEl.innerHTML=`<div class="notice">Processing payment &amp; running ${esc(selectedSlug)} scan…</div>`;
+  document.getElementById("psBtn").disabled=true;
+  try{
+    const r=await fetch(API+"/pay-scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tier:selectedSlug,hostname:host,email:email,confirmed_authorised:true})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||`Error ${r.status}`);
+    msgEl.innerHTML="";
+    const res=d.result;
+    document.getElementById("psOrderBadge").textContent=`${d.tier_name.toUpperCase()} · $${(d.amount_minor/100).toFixed(2)} PAID · ${d.order_id}`;
+    document.getElementById("psResHost").textContent=d.hostname;
+    document.getElementById("psResMeta").textContent=`Completed ${new Date(res.completed_at).toLocaleString()}`;
+    const ips=(res.resolved_addresses||[]).join(", ")||res.primary_ip||"—";
+    const cms=res.cms||{};
+    const cmsTxt=cms.name&&cms.name!=="Not detected"?`${cms.name} (${cms.confidence})`:`Not detected${cms.server?" · "+cms.server:""}`;
+    const techTxt=(cms.technologies&&cms.technologies.length)?` · Stack: ${cms.technologies.join(", ")}`:"";
+    const wafTxt=res.waf&&res.waf.detected?` · WAF/CDN: ${res.waf.provider}`:"";
+    const hosting=res.hosting||{};
+    const hostingTxt=hosting.provider?`${hosting.provider}${hosting.ptr&&hosting.ptr!==hosting.provider?" ("+hosting.ptr+")":""}`:"Unknown";
+    const httpsC=(res.checks||[]).find(c=>c.type==="https_head");
+    const tlsExp=res.tls_expires_at||(httpsC&&httpsC.evidence&&httpsC.evidence.tls_expires_at)||null;
+    const tlsDays=httpsC&&httpsC.evidence&&httpsC.evidence.tls_days_left;
+    const tlsExpTxt=tlsExp?`${tlsExp}${tlsDays!==undefined&&tlsDays!==null?` (${tlsDays}d left)`:""}`:"Unavailable";
+    const siteInfo=res.site_info||{};
+    const rawDesc=siteInfo.description||siteInfo.title||"No meta description found";
+    const descTxt=rawDesc.length>110?rawDesc.slice(0,107).replace(/\s+\S*$/,"")+"…":rawDesc;
+    document.getElementById("psMetaGrid").innerHTML=`
+      <div class="check-cell"><div class="check-dot" style="width:8px;height:8px;border-radius:50%;background:#60a5fa;margin-top:6px"></div><div><b>Resolved IP</b><div class="muted small" style="font-family:monospace">${esc(ips)}</div></div></div>
+      <div class="check-cell"><div class="check-dot" style="width:8px;height:8px;border-radius:50%;background:#a78bfa;margin-top:6px"></div><div><b>Detected CMS &amp; Stack</b><div class="muted small">${esc(cmsTxt+techTxt+wafTxt)}</div></div></div>
+      <div class="check-cell"><div class="check-dot" style="width:8px;height:8px;border-radius:50%;background:#38bdf8;margin-top:6px"></div><div><b>Hosting / Edge</b><div class="muted small">${esc(hostingTxt)}</div></div></div>
+      <div class="check-cell"><div class="check-dot" style="width:8px;height:8px;border-radius:50%;background:#10b981;margin-top:6px"></div><div><b>TLS Expiring Date</b><div class="muted small">${esc(tlsExpTxt)}</div></div></div>
+      <div class="check-cell" style="grid-column:1/-1"><div class="check-dot" style="width:8px;height:8px;border-radius:50%;background:#94a3b8;margin-top:6px"></div><div><b>Website Description</b><div class="muted small">${esc(descTxt)}</div></div></div>`;
+    document.getElementById("psChecksGrid").innerHTML=(res.checks||[]).map(c=>`
+      <div class="check-cell"><div style="width:8px;height:8px;border-radius:50%;background:${c.status==="passed"?"#10b981":"#ef4444"};margin-top:6px"></div><div><b>${esc(c.type)}</b><div class="muted small">${esc(c.evidence?.status_code?"HTTP "+c.evidence.status_code+(c.evidence.tls_issuer?" · "+c.evidence.tls_issuer:""):(c.evidence?.reason||JSON.stringify(c.evidence||{})))}</div></div></div>`).join("");
+    let extra="";
+    if(res.tls_cipher && res.tls_cipher.protocol){
+      extra+=`<h3>TLS Protocol &amp; Cipher</h3><p class="muted small"><code>${esc(res.tls_cipher.protocol)}</code> · <code>${esc(res.tls_cipher.cipher||"")}</code> (${esc(res.tls_cipher.bits||"")} bits)</p>`;
+    }
+    if(res.http_methods && res.http_methods.length){
+      extra+=`<h3>Advertised HTTP Methods</h3><p class="muted small"><code>${esc(res.http_methods.join(", "))}</code></p>`;
+    }
+    if(res.open_ports){
+      extra+=`<h3>Open TCP Ports &amp; Banners</h3><div class="checks-grid">${res.open_ports.length?res.open_ports.map(p=>`<div class="check-cell"><div style="width:8px;height:8px;border-radius:50%;background:#eab308;margin-top:6px"></div><div><b>Port ${esc(p.port)} (${esc(p.service)})</b><div class="muted small">${esc(p.banner||"Open")}</div></div></div>`).join(""):"<div class='muted small'>No common ports detected open.</div>"}</div>`;
+    }
+    if(res.paths_checked){
+      extra+=`<h3>Sensitive Path Probes</h3><div class="checks-grid">${res.paths_checked.map(p=>`<div class="check-cell"><div style="width:8px;height:8px;border-radius:50%;background:${p.status_code===200?"#eab308":"#10b981"};margin-top:6px"></div><div><b>${esc(p.path)}</b><div class="muted small">HTTP ${esc(p.status_code??"N/A")}</div></div></div>`).join("")}</div>`;
+    }
+    if(res.dns_records){
+      extra+=`<h3>DNS &amp; Email Security Records</h3><pre class="console" style="white-space:pre-wrap">${esc(JSON.stringify(res.dns_records,null,2))}</pre>`;
+    }
+    document.getElementById("psExtra").innerHTML=extra;
+    const sevOrder=["critical","high","medium","low","info"];
+    const sortedFindings=[...(res.findings||[])].sort((a,b)=>{
+      const ia=sevOrder.indexOf((a.severity||"").toLowerCase());
+      const ib=sevOrder.indexOf((b.severity||"").toLowerCase());
+      return (ia===-1?99:ia)-(ib===-1?99:ib);
+    });
+    const sevSummary=sevOrder.map(s=>`<span class="sev" style="margin-right:6px">${s}: ${sortedFindings.filter(f=>(f.severity||"").toLowerCase()===s).length}</span>`).join("");
+    document.getElementById("psFindings").innerHTML=sortedFindings.length?`<div style="margin-bottom:14px">${sevSummary}</div>`+sortedFindings.map(f=>`
+      <div class="finding-row ${esc(f.severity)}"><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span> <b>${esc(f.title)}</b><p class="muted small" style="margin:4px 0">${esc(f.description)}</p><div class="small" style="color:var(--rec-ink)">Recommendation: ${esc(f.recommendation)}</div>${f.evidence?`<pre class="console" style="margin-top:8px;padding:10px;white-space:pre-wrap">${esc(JSON.stringify(f.evidence,null,2))}</pre>`:""}</div>`).join(""):"<div class='notice'>No findings detected.</div>";
+    document.getElementById("psDownloadJson").onclick=()=>{
+      const blob=new Blob([JSON.stringify(d,null,2)],{type:"application/json"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`va-evidence-${d.hostname}-${d.order_id}.json`;a.click();
+    };
+    const card=document.getElementById("psResults");
+    card.style.display="block";
+    card.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){msgEl.innerHTML=`<div class="notice error">${esc(e.message)}</div>`;}
+  finally{document.getElementById("psBtn").disabled=false;selectTier(selectedSlug);}
+};
+
+loadTiers();
+</script>
+</body></html>

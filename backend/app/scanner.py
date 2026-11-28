@@ -1,5 +1,6 @@
-import hashlib, ipaddress, socket, ssl, time
+import hashlib, html, ipaddress, re, socket, ssl, time
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 from app.config import settings
 
 class UnsafeTarget(ValueError): pass
@@ -22,6 +23,20 @@ def normalize_hostname(value: str) -> str:
         raise UnsafeTarget("IP address targets are not supported in this profile.")
     return host
 
+def extract_hostname_from_target(value: str) -> str:
+    """Accept either a bare hostname or a full http(s) URL and return a normalized hostname."""
+    raw = (value or "").strip()
+    if not raw:
+        raise UnsafeTarget("Enter a hostname or URL.")
+    if "://" in raw:
+        parsed = urlparse(raw)
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+            raise UnsafeTarget("Only http:// or https:// URLs are supported.")
+        if parsed.username or parsed.password:
+            raise UnsafeTarget("Credentials in URL are not allowed.")
+        return normalize_hostname(parsed.hostname)
+    return normalize_hostname(raw)
+
 def resolve_public(hostname: str) -> list[str]:
     try: rows = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
     except socket.gaierror as exc: raise UnsafeTarget("DNS resolution failed.") from exc
@@ -32,16 +47,17 @@ def resolve_public(hostname: str) -> list[str]:
         raise UnsafeTarget("Target resolves to a non-public address and is blocked.")
     return addresses
 
-def _read_head(sock, host):
-    req = (f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: CybersoftShield-SafeAssessment/1.0\r\nConnection: close\r\n\r\n").encode("ascii")
+def _read_http(sock, host, method="HEAD"):
+    req = (f"{method} / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: CybersoftShield-SafeAssessment/1.0\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").encode("ascii")
     sock.sendall(req)
     data=b""
     while len(data)<settings.scan_max_response_bytes:
         chunk=sock.recv(min(4096,settings.scan_max_response_bytes-len(data)))
         if not chunk: break
         data+=chunk
-        if b"\r\n\r\n" in data: break
-    lines=data.split(b"\r\n\r\n",1)[0].decode("iso-8859-1","replace").split("\r\n")
+        if method=="HEAD" and b"\r\n\r\n" in data: break
+    raw_head,_,raw_body=data.partition(b"\r\n\r\n")
+    lines=raw_head.decode("iso-8859-1","replace").split("\r\n")
     code=None
     if lines:
         p=lines[0].split()
@@ -50,9 +66,117 @@ def _read_head(sock, host):
     for line in lines[1:]:
         if ":" in line:
             k,v=line.split(":",1); headers[k.strip().lower()]=v.strip()
+    body=raw_body.decode("utf-8","replace") if method=="GET" else ""
+    return code,headers,body
+
+def _read_head(sock, host):
+    code,headers,_=_read_http(sock,host,method="HEAD")
     return code,headers
 
-def _probe(host, ip, port, verify_tls=True):
+_CMS_SIGNATURES = [
+    ("WordPress", ["wp-content/", "wp-includes/", "wp-json"], ["x-wp-cf-super-cache", "wp-settings"]),
+    ("Shopify", ["cdn.shopify.com", "shopify.theme"], ["x-shopify-stage"]),
+    ("Wix", ["wixstatic.com", "wix.com"], ["x-wix-request-id"]),
+    ("Squarespace", ["static.squarespace.com", "squarespace.com"], ["x-squarespace-renderer"]),
+    ("Webflow", ["data-wf-domain", "assets.website-files.com", "webflow.com"], []),
+    ("Drupal", ["sites/default/files", "drupal.settings"], ["x-drupal-cache", "x-drupal-dynamic-cache"]),
+    ("Joomla", ["/media/jui/", "joomla!"], []),
+    ("Magento", ["mage.cookies", "/static/version"], ["x-magento-vary"]),
+    ("Ghost", ["ghost-url", "content=\"ghost"], ["x-ghost-cache-status"]),
+    ("Next.js", ["__next_data__", "/_next/static/"], ["x-nextjs-cache"]),
+    ("Nuxt", ["__nuxt__", "/_nuxt/"], []),
+    ("Laravel", [], ["laravel_session"]),
+    ("ASP.NET", ["__viewstate"], ["x-aspnet-version", "asp.net"]),
+]
+
+_TECH_MARKERS = [
+    ("Cloudflare", ["cf-ray", "cloudflare"]),
+    ("Nginx", ["nginx"]),
+    ("Apache", ["apache"]),
+    ("LiteSpeed", ["litespeed"]),
+    ("PHP", ["phpsessid", "php/"]),
+    ("Express", ["express"]),
+]
+
+def detect_cms(headers: dict, body: str = "") -> dict:
+    """Identify CMS, framework, and server technologies from passive HTTP headers and bounded HTML body."""
+    hdr_blob = " ".join(f"{k}:{v}" for k, v in (headers or {}).items()).lower()
+    body_low = (body or "").lower()
+    server = (headers or {}).get("server") or (headers or {}).get("x-powered-by")
+    techs = [name for name, markers in _TECH_MARKERS if any(m in hdr_blob for m in markers)]
+    for name, body_markers, header_markers in _CMS_SIGNATURES:
+        hits = [m for m in header_markers if m in hdr_blob] + [m for m in body_markers if m in body_low]
+        if hits:
+            return {
+                "name": name,
+                "confidence": "high" if len(hits) >= 2 else "medium",
+                "evidence": hits[:3],
+                "server": server,
+                "technologies": techs,
+            }
+    return {"name": "Not detected", "confidence": "none", "evidence": [], "server": server, "technologies": techs}
+
+def extract_site_info(body: str) -> dict:
+    """Extract page title and meta description from bounded HTML."""
+    if not body:
+        return {"title": None, "description": None}
+    t_m = re.search(r"<title[^>]*>(.*?)</title>", body, re.IGNORECASE | re.DOTALL)
+    title = html.unescape(re.sub(r"\s+", " ", t_m.group(1)).strip())[:160] if t_m else None
+    desc = None
+    for pat in (
+        r'<meta[^>]+(?:name|property)=["\'](?:description|og:description)["\'][^>]+content=["\'](.*?)["\']',
+        r'<meta[^>]+content=["\'](.*?)["\'][^>]+(?:name|property)=["\'](?:description|og:description)["\']',
+    ):
+        d_m = re.search(pat, body, re.IGNORECASE | re.DOTALL)
+        if d_m and d_m.group(1).strip():
+            raw_desc = html.unescape(re.sub(r"\s+", " ", d_m.group(1)).strip())
+            desc = (raw_desc[:107].rsplit(" ", 1)[0] + "…") if len(raw_desc) > 110 else raw_desc
+            break
+    return {"title": title, "description": desc}
+
+_HOSTING_HEADERS = [
+    ("Cloudflare", ["cf-ray"]),
+    ("Amazon AWS", ["x-amz-cf-id", "x-amz-request-id", "awselb"]),
+    ("Vercel", ["x-vercel-id"]),
+    ("Netlify", ["x-nf-request-id"]),
+    ("GitHub Pages", ["x-github-request-id"]),
+    ("Fly.io", ["fly-request-id"]),
+    ("Microsoft Azure", ["x-azure-ref"]),
+    ("Google Cloud", ["x-goog-generation", "via: 1.1 google"]),
+    ("Shopify", ["x-shopify-stage"]),
+    ("Wix", ["x-wix-request-id"]),
+]
+
+_HOSTING_PTR = [
+    ("Amazon AWS", ["amazonaws.com"]),
+    ("Google Cloud", ["googleusercontent.com", "1e100.net"]),
+    ("Microsoft Azure", ["azure.com", "cloudapp.net"]),
+    ("DigitalOcean", ["digitalocean.com"]),
+    ("Hetzner", ["hetzner.", "your-server.de"]),
+    ("OVHcloud", ["ovh.net", "ovh.ca"]),
+    ("Akamai / Linode", ["linode.com", "akamaitechnologies.com"]),
+    ("Vultr", ["vultrusercontent.com"]),
+    ("Cloudflare", ["cloudflare.com"]),
+]
+
+def detect_hosting(ip: str, headers: dict) -> dict:
+    """Identify hosting/cloud/CDN provider from response headers and reverse DNS (PTR)."""
+    hdr_blob = " ".join(f"{k}:{v}" for k, v in (headers or {}).items()).lower()
+    ptr = None
+    try:
+        ptr = socket.gethostbyaddr(ip)[0].lower()
+    except Exception:
+        pass
+    for provider, markers in _HOSTING_HEADERS:
+        if any(m in hdr_blob for m in markers):
+            return {"provider": provider, "ptr": ptr, "source": "http_headers"}
+    if ptr:
+        for provider, suffixes in _HOSTING_PTR:
+            if any(s in ptr for s in suffixes):
+                return {"provider": provider, "ptr": ptr, "source": "reverse_dns"}
+    return {"provider": ptr or "Unknown", "ptr": ptr, "source": "reverse_dns" if ptr else "none"}
+
+def _probe_impl(host, ip, port, verify_tls=True, method="HEAD"):
     started=time.monotonic()
     raw=socket.create_connection((ip,port),timeout=settings.scan_connect_timeout)
     try:
@@ -61,15 +185,32 @@ def _probe(host, ip, port, verify_tls=True):
             ctx=ssl.create_default_context() if verify_tls else ssl._create_unverified_context()
             with ctx.wrap_socket(raw,server_hostname=host) as tls:
                 cert=tls.getpeercert()
-                code,headers=_read_head(tls,host)
+                code,headers,body=_read_http(tls,host,method=method)
                 expiry=cert.get("notAfter")
-                days=int((ssl.cert_time_to_seconds(expiry)-datetime.now(timezone.utc).timestamp())/86400) if expiry else None
-                return {"port":port,"status_code":code,"headers":headers,"tls":True,
-                        "tls_days_left":days,"latency_ms":int((time.monotonic()-started)*1000)}
-        code,headers=_read_head(raw,host)
-        return {"port":port,"status_code":code,"headers":headers,"tls":False,
-                "latency_ms":int((time.monotonic()-started)*1000)}
+                exp_ts=ssl.cert_time_to_seconds(expiry) if expiry else None
+                days=int((exp_ts-datetime.now(timezone.utc).timestamp())/86400) if exp_ts is not None else None
+                exp_iso=datetime.fromtimestamp(exp_ts,tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC") if exp_ts is not None else None
+                subject=dict(x[0] for x in cert.get("subject",())) if cert else {}
+                issuer=dict(x[0] for x in cert.get("issuer",())) if cert else {}
+                res={"port":port,"status_code":code,"headers":headers,"tls":True,
+                     "tls_days_left":days,"tls_expires_at":exp_iso,"tls_subject":subject.get("commonName"),
+                     "tls_issuer":issuer.get("organizationName") or issuer.get("commonName"),
+                     "tls_san_count":len(cert.get("subjectAltName",())) if cert else 0,
+                     "latency_ms":int((time.monotonic()-started)*1000)}
+                if method=="GET": res["body"]=body
+                return res
+        code,headers,body=_read_http(raw,host,method=method)
+        res={"port":port,"status_code":code,"headers":headers,"tls":False,
+             "latency_ms":int((time.monotonic()-started)*1000)}
+        if method=="GET": res["body"]=body
+        return res
     finally: raw.close()
+
+def _probe(host, ip, port, verify_tls=True):
+    return _probe_impl(host, ip, port, verify_tls=verify_tls, method="HEAD")
+
+def _probe_get(host, ip, port, verify_tls=False):
+    return _probe_impl(host, ip, port, verify_tls=verify_tls, method="GET")
 
 def run_safe_assessment(hostname):
     host=normalize_hostname(hostname)
@@ -115,7 +256,9 @@ def run_safe_assessment(hostname):
         for header,title,sev,rec in [
             ("strict-transport-security","HTTP Strict Transport Security missing","medium","After confirming HTTPS is deployed correctly, configure an appropriate HSTS policy."),
             ("content-security-policy","Content Security Policy missing","low","Define a restrictive Content-Security-Policy appropriate for the application."),
+            ("x-frame-options","X-Frame-Options missing","low","Set X-Frame-Options: DENY or SAMEORIGIN (or CSP frame-ancestors) to prevent clickjacking."),
             ("x-content-type-options","X-Content-Type-Options missing","low","Set X-Content-Type-Options: nosniff."),
+            ("permissions-policy","Permissions-Policy missing","info","Define a Permissions-Policy header to restrict browser features like camera and geolocation."),
             ("referrer-policy","Referrer-Policy missing","info","Set a Referrer-Policy suitable for the site's privacy requirements.")]:
             if header not in headers:
                 add(title,sev,f"HTTPS response did not include {header}.",{"observed_headers":sorted(headers)} ,rec)
@@ -126,5 +269,20 @@ def run_safe_assessment(hostname):
                 "HTTP response did not demonstrate a redirect to HTTPS.",
                 {"http_status":http.get("status_code"),"location":loc},
                 "Redirect HTTP requests to HTTPS and ensure cookies are Secure.")
-    return {"hostname":host,"resolved_addresses":addresses,"checks":checks,
-            "findings":findings,"completed_at":datetime.now(timezone.utc).isoformat()}
+    hdrs=(https or http or {}).get("headers",{})
+    body=""
+    if https or http:
+        try:
+            probe_port=443 if https else 80
+            get_res=_probe_get(host,ip,probe_port,verify_tls=False)
+            hdrs=get_res.get("headers",{}) or hdrs
+            body=get_res.get("body","")
+        except (OSError,ssl.SSLError,TimeoutError):
+            pass
+    cms_info=detect_cms(hdrs,body)
+    site_info=extract_site_info(body)
+    hosting_info=detect_hosting(ip,hdrs)
+    tls_expires_at=(https or {}).get("tls_expires_at")
+    return {"hostname":host,"primary_ip":ip,"resolved_addresses":addresses,"cms":cms_info,
+            "site_info":site_info,"hosting":hosting_info,"tls_expires_at":tls_expires_at,
+            "checks":checks,"findings":findings,"completed_at":datetime.now(timezone.utc).isoformat()}

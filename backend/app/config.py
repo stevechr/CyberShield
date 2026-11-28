@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     agent_enrollment_minutes: int = 20
     mfa_encryption_key: str = ""
     billing_enforce_entitlements: bool = True
+    free_scan_monthly_limit: int = 3
     model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
 
     @property

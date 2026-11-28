@@ -31,14 +31,28 @@ class CheckoutIn(BaseModel):
 
 def seed_plans(db):
     defaults=[
-      ("basic-monitoring","Basic Monitoring","Website, SSL and DNS monitoring with basic alerts and monthly reporting",2499,"USD","month",
-       {"monitoring":True,"tls_monitoring":True,"dns_monitoring":True,"monthly_reports":True,"vulnerability_assessment":False,"threat_intelligence":False,"integrity_monitoring":False}),
-      ("advanced-security","Advanced Security","Advanced monitoring, threat intelligence, security posture reports and vulnerability assessments",4999,"USD","month",
-       {"monitoring":True,"tls_monitoring":True,"dns_monitoring":True,"monthly_reports":True,"vulnerability_assessment":True,"threat_intelligence":True,"integrity_monitoring":True,"attack_surface":True,"ai_analysis":True})
+      ("basic-scan","Basic","Automated Web & TLS VA baseline: IP/CMS detection, SSL/TLS expiry, HTTPS redirect and security headers",1499,"USD","scan",
+       {"ip_and_cms_detection":True,"tls_certificate_audit":True,"http_security_headers":True,"https_redirect_check":True}),
+      ("standard-scan","Standard","Deep automated Web & DNS VA: everything in Basic plus cookie/CORS audit, SPF/DMARC DNS check and sensitive path exposure",2999,"USD","scan",
+       {"ip_and_cms_detection":True,"tls_certificate_audit":True,"http_security_headers":True,"cookie_and_cors_audit":True,"dns_spf_dmarc_audit":True,"sensitive_path_exposure":True}),
+      ("advanced-scan","Advanced","Full automated Infrastructure & Web VA: everything in Standard plus TCP port/banner scan, TLS cipher audit and full JSON evidence",4999,"USD","scan",
+       {"ip_and_cms_detection":True,"tls_certificate_audit":True,"cookie_and_cors_audit":True,"dns_spf_dmarc_audit":True,"sensitive_path_exposure":True,"tcp_port_service_scan":True,"tls_cipher_audit":True,"full_evidence_export":True})
     ]
     for slug,name,desc,amount,currency,interval,features in defaults:
-        if not db.query(Plan).filter(Plan.slug==slug).first():
+        existing=db.query(Plan).filter(Plan.slug==slug).first()
+        if not existing:
             db.add(Plan(slug=slug,name=name,description=desc,amount_minor=amount,currency=currency,interval=interval,features=features,active=True))
+        else:
+            existing.name=name
+            existing.description=desc
+            existing.amount_minor=amount
+            existing.interval=interval
+            existing.features=features
+            existing.active=True
+    for old_slug in ("free","basic-monitoring","advanced-security"):
+        old_plan=db.query(Plan).filter(Plan.slug==old_slug).first()
+        if old_plan:
+            old_plan.active=False
     db.commit()
 
 @router.get("/plans")

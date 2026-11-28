@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Security Tools — URL Spam &amp; File Malware Scanner | Cybersoft Shield</title>
+<meta name="description" content="Free online URL spam/phishing checker and in-memory file virus/malware scanner. No login required.">
+<meta name="theme-color" content="#f6f8fb">
+<link rel="stylesheet" href="/site.css?v=4">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("cs_theme")==="dark"?"dark":"light");}catch(_){}</script>
+<script defer src="/site.js?v=3"></script>
+<style>
+.tools-wrap{max-width:920px;margin:0 auto;padding:24px 24px 80px}
+.tools-hero{text-align:left;padding:32px 0 24px}
+.tools-hero h1{font-size:clamp(28px,4.2vw,42px);margin:10px 0 10px}
+.tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.verdict-pill{display:inline-block;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.verdict-pill.legitimate,.verdict-pill.clean{background:var(--badge-up-bg);color:var(--badge-up-ink);border:1px solid var(--badge-up-line)}
+.verdict-pill.suspicious{background:var(--badge-chg-bg);color:var(--badge-chg-ink);border:1px solid var(--badge-chg-line)}
+.verdict-pill.spam_or_phishing,.verdict-pill.malicious{background:var(--badge-down-bg);color:var(--badge-down-ink);border:1px solid var(--badge-down-line)}
+.sig-row{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px;background:var(--bg)}
+.sig-row.critical{border-left-color:#ef4444}.sig-row.high{border-left-color:#f97316}.sig-row.medium{border-left-color:#eab308}.sig-row.low{border-left-color:#3b82f6}.sig-row.info{border-left-color:#10b981}
+.drop-zone{border:1px dashed var(--line-hover);border-radius:10px;padding:18px;background:var(--input-bg);text-align:center;margin:10px 0 14px}
+.meta-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.meta-cell{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);font-size:12.5px}
+.meta-cell b{display:block;color:var(--heading);margin-bottom:2px}
+@media(max-width:780px){.tools-grid,.meta-kv{grid-template-columns:1fr}}
+</style>
+</head><body>
+<header class="site-header"><div class="container nav">
+<a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span><span>CYBERSOFT SHIELD<small style="display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600">SECURITY COMMAND</small></span></a>
+<nav class="nav-links"><a href="/free-scan.html">Free Scan</a><a href="/pay-scan.html">Pay &amp; Scan</a><a href="/monitor.html">24/7 Monitor</a><a href="/tools.html" class="active-nav">Free Tools</a><a href="/download.html">Download</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Contact</a></nav>
+</div></header>
+
+<div class="tools-wrap">
+  <div class="tools-hero">
+    <span class="eyebrow">FREE SECURITY TOOLS · NO LOGIN REQUIRED</span>
+    <h1>URL Spam Checker &amp; File Malware Scanner</h1>
+    <p class="lead">Check any link for spam or phishing indicators, and scan files in memory for viruses, disguised executables, and malicious scripts — free.</p>
+  </div>
+
+  <div class="tools-grid">
+    <!-- URL Spam / Legitimate Checker -->
+    <section class="box">
+      <span class="eyebrow">URL REPUTATION &amp; PHISHING CHECK</span>
+      <h2 style="font-size:20px;margin:8px 0 8px">Check URL: Spam or Legitimate</h2>
+      <p class="muted small" style="margin:0 0 14px">Inspects URL structure, punycode/shorteners, phishing keywords, DNS resolution, and live TLS certificate validity.</p>
+      <label for="uInput">Enter URL to check</label>
+      <input id="uInput" placeholder="https://example.com/login" style="font-family:ui-monospace,monospace">
+      <button class="btn primary" id="uBtn" style="width:100%;margin-top:12px">Check URL</button>
+      <div id="uMsg"></div>
+      <div id="uResult" style="margin-top:14px"></div>
+    </section>
+
+    <!-- Free File Virus / Malware Scanner -->
+    <section class="box">
+      <span class="eyebrow">IN-MEMORY MALWARE &amp; VIRUS SCAN</span>
+      <h2 style="font-size:20px;margin:8px 0 8px">Scan File for Viruses &amp; Malware</h2>
+      <p class="muted small" style="margin:0 0 14px">Scans files in memory (max 25 MB) for EICAR/malware signatures, disguised executables, double extensions, and suspicious scripts. Files are never saved.</p>
+      <div class="drop-zone">
+        <label for="fInput" style="margin:0 0 8px;cursor:pointer">Choose a file to scan (max 25 MB)</label>
+        <input id="fInput" type="file" style="border:0;padding:4px;background:transparent">
+      </div>
+      <button class="btn primary" id="fBtn" style="width:100%">Scan File for Malware</button>
+      <div id="fMsg"></div>
+      <div id="fResult" style="margin-top:14px"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const verdictLabel=v=>({legitimate:"Legitimate",suspicious:"Suspicious",spam_or_phishing:"Spam / Phishing",clean:"Clean",malicious:"Malicious / Virus"}[v]||v);
+
+  document.getElementById("uBtn").onclick=async()=>{
+    const url=document.getElementById("uInput").value.trim();
+    const msg=document.getElementById("uMsg");
+    const out=document.getElementById("uResult");
+    if(!url){msg.innerHTML='<div class="notice error">Please enter a URL.</div>';return;}
+    msg.innerHTML=""; out.innerHTML="";
+    const btn=document.getElementById("uBtn");
+    btn.disabled=true; btn.textContent="Checking URL…";
+    try{
+      const r=await fetch("/api/tools/url-check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+      const d=await r.json();
+      if(!r.ok) throw new Error(d.detail||"URL check failed");
+      out.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="verdict-pill ${esc(d.verdict)}">${esc(verdictLabel(d.verdict))}</span>
+          <span class="muted small">Risk score: <b>${esc(d.risk_score)}/100</b></span>
+        </div>
+        <div class="meta-kv">
+          <div class="meta-cell"><b>Hostname</b><span style="font-family:monospace">${esc(d.hostname)}</span></div>
+          <div class="meta-cell"><b>DNS &amp; TLS</b><span>${d.dns_resolved?"DNS OK":"No DNS"} · ${d.tls_valid?"TLS Valid":"No Valid TLS"}</span></div>
+        </div>
+        ${(d.signals||[]).map(s=>`<div class="sig-row ${esc(s.severity)}"><span class="sev ${esc(s.severity)}">${esc(s.severity)}</span> <b>${esc(s.label)}</b><div class="muted small">${esc(s.detail)}</div></div>`).join("")}
+      `;
+    }catch(e){msg.innerHTML=`<div class="notice error">${esc(e.message)}</div>`;}
+    finally{btn.disabled=false;btn.textContent="Check URL";}
+  };
+
+  document.getElementById("fBtn").onclick=async()=>{
+    const file=document.getElementById("fInput").files[0];
+    const msg=document.getElementById("fMsg");
+    const out=document.getElementById("fResult");
+    if(!file){msg.innerHTML='<div class="notice error">Please select a file first.</div>';return;}
+    msg.innerHTML=""; out.innerHTML="";
+    const btn=document.getElementById("fBtn");
+    btn.disabled=true; btn.textContent="Scanning file…";
+    try{
+      const fd=new FormData();
+      fd.append("file",file);
+      const r=await fetch("/api/tools/file-scan",{method:"POST",body:fd});
+      const d=await r.json();
+      if(!r.ok) throw new Error(d.detail||"File scan failed");
+      out.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="verdict-pill ${esc(d.verdict)}">${esc(verdictLabel(d.verdict))}</span>
+          <span class="muted small">Risk score: <b>${esc(d.risk_score)}/100</b></span>
+        </div>
+        <div class="meta-kv">
+          <div class="meta-cell"><b>Detected Type</b><span>${esc(d.detected_type)}</span></div>
+          <div class="meta-cell"><b>Size &amp; Entropy</b><span>${esc(d.size_bytes)} B · Entropy ${esc(d.entropy)}/8</span></div>
+          <div class="meta-cell" style="grid-column:1/-1"><b>SHA-256</b><span style="font-family:monospace;word-break:break-all">${esc(d.sha256)}</span></div>
+        </div>
+        ${(d.findings||[]).length
+          ? d.findings.map(f=>`<div class="sig-row ${esc(f.severity)}"><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span> <b>${esc(f.label)}</b><div class="muted small">${esc(f.detail)}</div></div>`).join("")
+          : '<div class="notice">No malware signatures, disguised headers, or suspicious script patterns detected.</div>'}
+      `;
+    }catch(e){msg.innerHTML=`<div class="notice error">${esc(e.message)}</div>`;}
+    finally{btn.disabled=false;btn.textContent="Scan File for Malware";}
+  };
+})();
+</script>
+</body></html>

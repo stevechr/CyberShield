@@ -1,0 +1,195 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>24/7 Website Monitor | Cybersoft Shield</title>
+<meta name="description" content="24/7 website uptime, content change, and defacement monitoring with instant email alerts.">
+<meta name="theme-color" content="#f6f8fb">
+<link rel="stylesheet" href="/site.css?v=4">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("cs_theme")==="dark"?"dark":"light");}catch(_){}</script>
+<script defer src="/site.js?v=3"></script>
+<style>
+.mon-wrap{max-width:900px;margin:0 auto;padding:24px 24px 80px}
+.mon-hero{text-align:left;padding:32px 0 24px}
+.mon-hero h1{font-size:clamp(28px,4.2vw,42px);margin:10px 0 10px}
+.mon-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.tier-card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:20px;cursor:pointer;transition:border-color .15s,background .15s;box-shadow:var(--shadow)}
+.tier-card:hover{border-color:var(--line-hover)}
+.tier-card.active{border-color:var(--accent);background:var(--panel2)}
+.tier-card .tprice{font-size:26px;font-weight:700;margin:8px 0 4px;color:var(--heading);letter-spacing:-.025em}
+.tier-card .tprice small{font-size:12px;color:var(--muted);font-weight:500}
+.mon-item{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:16px 18px;margin-bottom:10px}
+.mon-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:4px;display:inline-block}
+.badge.up{background:var(--badge-up-bg);color:var(--badge-up-ink);border:1px solid var(--badge-up-line)}
+.badge.down{background:var(--badge-down-bg);color:var(--badge-down-ink);border:1px solid var(--badge-down-line)}
+.badge.defaced{background:var(--badge-def-bg);color:var(--badge-def-ink);border:1px solid var(--badge-def-line)}
+.badge.changed{background:var(--badge-chg-bg);color:var(--badge-chg-ink);border:1px solid var(--badge-chg-line)}
+.badge.pending{background:var(--badge-pend-bg);color:var(--badge-pend-ink);border:1px solid var(--badge-pend-line)}
+.ev-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+.ev-table th,.ev-table td{padding:8px;text-align:left;border-bottom:1px solid var(--line)}
+.ev-table th{color:var(--muted);font-weight:600}
+@media(max-width:720px){.mon-grid,.tier-grid{grid-template-columns:1fr}}
+</style>
+</head><body>
+<header class="site-header"><div class="container nav">
+<a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span><span>CYBERSOFT SHIELD<small style="display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600">SECURITY COMMAND</small></span></a>
+<nav class="nav-links"><a href="/free-scan.html">Free Scan</a><a href="/pay-scan.html">Pay &amp; Scan</a><a href="/monitor.html" class="active-nav">24/7 Monitor</a><a href="/tools.html">Free Tools</a><a href="/download.html">Download</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Contact</a></nav>
+</div></header>
+
+<div class="mon-wrap">
+  <div class="mon-hero">
+    <span class="eyebrow">24/7 CONTINUOUS MONITORING · EMAIL ALERTS</span>
+    <h1>24/7 Website Uptime &amp; Defacement Monitor</h1>
+    <p class="lead muted" style="margin:0 auto">Monitors your site around the clock for <strong style="color:var(--text)">Up/Down</strong> status, unexpected <strong style="color:var(--text)">page changes</strong>, and <strong style="color:var(--text)">possible hacked/defaced content</strong> — alerting you by email.</p>
+  </div>
+
+  <div class="tier-grid" id="monTierGrid">Loading monitoring plans…</div>
+
+  <div class="box">
+    <h2 style="font-size:20px;margin-bottom:12px">Add a Website to 24/7 Monitoring</h2>
+    <div class="mon-grid">
+      <div><label>Website URL or hostname</label><input id="mUrl" placeholder="https://example.com" style="font-family:ui-monospace,monospace"></div>
+      <div><label>Alert email</label><input id="mEmail" type="email" placeholder="security@company.com"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:14px 0;font-size:13px;color:var(--muted)">
+      <input type="checkbox" id="mConsent" style="width:16px;height:16px"> I confirm I am authorised to monitor this website 24/7.
+    </label>
+    <button class="btn primary" id="mAddBtn" style="width:100%;padding:13px">Start 24/7 Monitoring</button>
+    <div id="mMsg"></div>
+  </div>
+
+  <div class="tier-grid" id="monTierGrid">Loading monitoring plans…</div>
+
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+      <h2 style="font-size:20px;margin:0">Active 24/7 Monitors</h2>
+      <button class="btn secondary" id="mRefresh">Refresh</button>
+    </div>
+    <div id="mList" class="muted">Loading monitors…</div>
+  </div>
+
+  <div class="box">
+    <span class="eyebrow">WHY 24/7 MONITORING · ALWAYS-ON PROTECTION</span>
+    <h2 style="font-size:20px;margin:8px 0 10px">Know the moment your site goes down or changes unexpectedly.</h2>
+    <p class="muted small" style="margin:0 0 14px">Attackers often deface pages or inject malicious scripts quietly, and hosting outages can hurt revenue before customers report them. Continuous baseline hashing and uptime checks notify you by email the instant an anomaly occurs.</p>
+    <div class="mon-grid">
+      <div class="mon-item" style="margin:0"><b>Up / Down &amp; Latency Tracking</b><div class="muted small">Detects unreachable hosts, TLS errors, and HTTP 5xx outages around the clock.</div></div>
+      <div class="mon-item" style="margin:0"><b>Integrity &amp; Defacement Alerts</b><div class="muted small">Compares live page hashes against your approved baseline and flags defacement markers immediately.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API="/api/monitor-247";
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showMsg(s,err=false){document.getElementById("mMsg").innerHTML=`<div class="notice ${err?"error":""}">${esc(s)}</div>`;}
+let monPlans=[], selectedPlan=new URLSearchParams(location.search).get("plan")||"monitor-6m";
+
+function selectPlan(slug){
+  selectedPlan=slug;
+  document.querySelectorAll(".tier-card").forEach(el=>el.classList.toggle("active",el.dataset.slug===slug));
+  const p=monPlans.find(x=>x.slug===slug);
+  if(p) document.getElementById("mAddBtn").textContent=`Pay $${(p.amount_minor/100).toFixed(2)} & Start 24/7 Monitoring (${p.name})`;
+}
+
+async function loadPlans(){
+  const r=await fetch(`${API}/plans`,{cache:"no-store"});
+  monPlans=await r.json();
+  if(!monPlans.some(p=>p.slug===selectedPlan) && monPlans.length) selectedPlan=monPlans[0].slug;
+  document.getElementById("monTierGrid").innerHTML=monPlans.map(p=>`
+    <div class="tier-card ${p.slug===selectedPlan?"active":""}" data-slug="${esc(p.slug)}">
+      <span class="eyebrow">${esc(p.badge)}</span>
+      <div class="tprice">$${(p.amount_minor/100).toFixed(2)} <small>/ ${esc(p.name)}</small></div>
+      <div class="muted small">${esc(p.note)} · Up/Down + Defacement Email Alerts</div>
+    </div>`).join("");
+  document.querySelectorAll(".tier-card").forEach(el=>el.onclick=()=>selectPlan(el.dataset.slug));
+  selectPlan(selectedPlan);
+}
+
+async function loadMonitors(){
+  const listEl=document.getElementById("mList");
+  try{
+    const r=await fetch(API,{cache:"no-store"});
+    const rows=await r.json();
+    if(!rows.length){listEl.innerHTML="<p class='muted small'>No websites monitored yet. Add one above to start 24/7 monitoring.</p>";return;}
+    listEl.innerHTML=rows.map(m=>`
+      <div class="mon-item" id="mon-${esc(m.id)}">
+        <div class="mon-top">
+          <div>
+            <span class="badge ${esc(m.last_status)}">${esc(m.last_status)}</span>
+            <b style="margin-left:8px;font-size:16px">${esc(m.hostname)}</b>
+            <div class="muted small" style="margin-top:4px">Plan: ${esc(m.plan_name||"1 Month")} · Alerts → ${esc(m.email_masked)} · ${esc(m.last_alert_reason||"Pending")}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn secondary" onclick="checkNow('${esc(m.id)}')">Check now</button>
+            <button class="btn secondary" onclick="resetBase('${esc(m.id)}')">Accept baseline</button>
+            <button class="btn secondary" onclick="loadEvents('${esc(m.id)}')">History</button>
+            <button class="btn secondary" onclick="delMon('${esc(m.id)}')">Remove</button>
+          </div>
+        </div>
+        <div id="ev-${esc(m.id)}"></div>
+      </div>`).join("");
+  }catch(e){listEl.innerHTML=`<div class="notice error">${esc(e.message)}</div>`;}
+}
+
+window.checkNow=async(id)=>{
+  try{
+    const r=await fetch(`${API}/${encodeURIComponent(id)}/check`,{method:"POST"});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||"Check failed");
+    showMsg(`${d.hostname}: ${d.status.toUpperCase()} — ${d.details}${d.email_alert_triggered?(d.email_sent?" (Email alert sent)":" (Alert logged; SMTP not configured in local dev)"):""}`);
+    await loadMonitors();
+  }catch(e){showMsg(e.message,true);}
+};
+
+window.resetBase=async(id)=>{
+  try{
+    const r=await fetch(`${API}/${encodeURIComponent(id)}/reset-baseline`,{method:"POST"});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||"Reset failed");
+    showMsg("Baseline updated to current live page.");
+    await loadMonitors();
+  }catch(e){showMsg(e.message,true);}
+};
+
+window.delMon=async(id)=>{
+  try{
+    const r=await fetch(`${API}/${encodeURIComponent(id)}`,{method:"DELETE"});
+    if(!r.ok) throw new Error("Delete failed");
+    showMsg("Monitor removed.");
+    await loadMonitors();
+  }catch(e){showMsg(e.message,true);}
+};
+
+window.loadEvents=async(id)=>{
+  const box=document.getElementById("ev-"+id);
+  try{
+    const r=await fetch(`${API}/${encodeURIComponent(id)}/events`,{cache:"no-store"});
+    const evs=await r.json();
+    if(!evs.length){box.innerHTML="<p class='muted small'>No events yet.</p>";return;}
+    box.innerHTML=`<table class="ev-table"><thead><tr><th>Time</th><th>Status</th><th>HTTP</th><th>Latency</th><th>Details</th><th>Email Alert</th></tr></thead><tbody>${evs.map(e=>`<tr><td>${esc((e.checked_at||"").slice(0,19).replace("T"," "))}</td><td><span class="badge ${esc(e.status)}">${esc(e.status)}</span></td><td>${esc(e.status_code??"—")}</td><td>${esc(e.latency_ms??"—")} ms</td><td>${esc(e.details)}</td><td>${e.email_sent?"Sent":(e.changed||e.status==="down"?"Logged (dev)":"—")}</td></tr>`).join("")}</tbody></table>`;
+  }catch(e){box.innerHTML=`<div class="notice error">${esc(e.message)}</div>`;}
+};
+
+document.getElementById("mAddBtn").onclick=async()=>{
+  const url=document.getElementById("mUrl").value.trim();
+  const email=document.getElementById("mEmail").value.trim();
+  if(!url||!email){showMsg("Enter both website URL and alert email.",true);return;}
+  if(!document.getElementById("mConsent").checked){showMsg("Please confirm authorisation first.",true);return;}
+  const btn=document.getElementById("mAddBtn");
+  btn.disabled=true;btn.textContent="Capturing baseline…";
+  try{
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,email,plan_slug:selectedPlan,confirmed_authorised:true})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||"Failed to create monitor");
+    showMsg(`24/7 monitoring active (${d.plan_name}) for ${d.hostname} (${d.initial_check.status.toUpperCase()} — ${d.initial_check.details})`);
+    document.getElementById("mUrl").value="";
+    await loadMonitors();
+  }catch(e){showMsg(e.message,true);}
+  finally{btn.disabled=false;selectPlan(selectedPlan);}
+};
+
+document.getElementById("mRefresh").onclick=loadMonitors;
+loadPlans();
+loadMonitors();
+</script>
+</body></html>
