@@ -68,6 +68,39 @@
       <div id="fMsg"></div>
       <div id="fResult" style="margin-top:14px"></div>
     </section>
+
+    <!-- Email Spoofing & Domain Security Check (SPF/DMARC) -->
+    <section class="box">
+      <span class="eyebrow">EMAIL SPOOFING PROTECTION</span>
+      <h2 style="font-size:20px;margin:8px 0 8px">SPF &amp; DMARC Domain Check</h2>
+      <p class="muted small" style="margin:0 0 14px">Verify whether attackers can spoof emails from your domain by inspecting live DNS SPF and DMARC records.</p>
+      <label for="eInput">Enter domain name</label>
+      <input id="eInput" placeholder="example.com" style="font-family:ui-monospace,monospace">
+      <button class="btn primary" id="eBtn" style="width:100%;margin-top:12px">Check SPF &amp; DMARC</button>
+      <div id="eMsg"></div>
+      <div id="eResult" style="margin-top:14px"></div>
+    </section>
+
+    <!-- Client-Side Password Strength & Entropy Analyzer -->
+    <section class="box">
+      <span class="eyebrow">100% LOCAL IN BROWSER · NEVER SENT</span>
+      <h2 style="font-size:20px;margin:8px 0 8px">Password Strength &amp; Entropy</h2>
+      <p class="muted small" style="margin:0 0 14px">Measures bit entropy and crack-time resistance locally in your browser — nothing is ever transmitted.</p>
+      <label for="pwInput">Test a password</label>
+      <input id="pwInput" type="password" placeholder="Enter password to test locally">
+      <div id="pwResult" style="margin-top:14px"></div>
+    </section>
+
+    <!-- Client-Side JWT Token Inspector -->
+    <section class="box" style="grid-column:1/-1">
+      <span class="eyebrow">100% LOCAL IN BROWSER · NEVER SENT</span>
+      <h2 style="font-size:20px;margin:8px 0 8px">JWT Token Decoder &amp; Security Check</h2>
+      <p class="muted small" style="margin:0 0 14px">Decode JWT headers and claims locally, inspect expiration (`exp`), and flag insecure `alg: none` tokens.</p>
+      <label for="jwtInput">Paste JWT token</label>
+      <textarea id="jwtInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." style="min-height:76px;font-family:ui-monospace,monospace;font-size:12.5px"></textarea>
+      <button class="btn secondary" id="jwtBtn" style="margin-top:10px">Decode &amp; Inspect JWT</button>
+      <div id="jwtResult" style="margin-top:14px"></div>
+    </section>
   </div>
 </div>
 
@@ -133,6 +166,65 @@
       `;
     }catch(e){msg.innerHTML=`<div class="notice error">${esc(e.message)}</div>`;}
     finally{btn.disabled=false;btn.textContent="Scan File for Malware";}
+  };
+
+  document.getElementById("eBtn").onclick=async()=>{
+    const domain=document.getElementById("eInput").value.trim();
+    const msg=document.getElementById("eMsg"), out=document.getElementById("eResult");
+    if(!domain){msg.innerHTML='<div class="notice error">Please enter a domain.</div>';return;}
+    msg.innerHTML=""; out.innerHTML="";
+    const btn=document.getElementById("eBtn");
+    btn.disabled=true; btn.textContent="Checking DNS…";
+    try{
+      const r=await fetch("/api/tools/email-security",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domain})});
+      const d=await r.json();
+      if(!r.ok) throw new Error(d.detail||"Email security check failed");
+      out.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="verdict-pill ${esc(d.verdict)}">${esc(d.verdict==="clean"?"Protected":d.verdict==="suspicious"?"Needs Hardening":"Spoofing Risk")}</span>
+          <span class="muted small">Risk score: <b>${esc(d.risk_score)}/100</b></span>
+        </div>
+        <div class="meta-kv">
+          <div class="meta-cell"><b>SPF</b><span style="font-family:monospace;word-break:break-all">${esc((d.spf||[]).join(" | ")||"Missing")}</span></div>
+          <div class="meta-cell"><b>DMARC</b><span style="font-family:monospace;word-break:break-all">${esc((d.dmarc||[]).join(" | ")||"Missing")}</span></div>
+        </div>
+        ${(d.findings||[]).map(f=>`<div class="sig-row ${esc(f.severity)}"><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span> <b>${esc(f.label)}</b><div class="muted small">${esc(f.detail)}</div></div>`).join("")}
+      `;
+    }catch(e){msg.innerHTML=`<div class="notice error">${esc(e.message)}</div>`;}
+    finally{btn.disabled=false;btn.textContent="Check SPF & DMARC";}
+  };
+
+  document.getElementById("pwInput").addEventListener("input",e=>{
+    const pw=e.target.value, out=document.getElementById("pwResult");
+    if(!pw){out.innerHTML="";return;}
+    let pool=0;
+    if(/[a-z]/.test(pw)) pool+=26;
+    if(/[A-Z]/.test(pw)) pool+=26;
+    if(/[0-9]/.test(pw)) pool+=10;
+    if(/[^a-zA-Z0-9]/.test(pw)) pool+=32;
+    const bits=Math.round(pw.length*Math.log2(pool||1));
+    const verdict=bits>=75?"clean":bits>=48?"suspicious":"malicious";
+    const label=bits>=75?"Strong":bits>=48?"Moderate":"Weak";
+    out.innerHTML=`<span class="verdict-pill ${verdict}">${label} · ${bits} bits</span><div class="muted small" style="margin-top:8px">Length: <b>${pw.length}</b> chars · Charset size: <b>${pool}</b></div>`;
+  });
+
+  document.getElementById("jwtBtn").onclick=()=>{
+    const raw=document.getElementById("jwtInput").value.trim(), out=document.getElementById("jwtResult");
+    const parts=raw.split(".");
+    if(parts.length<2){out.innerHTML='<div class="notice error">Invalid JWT format (expected header.payload.signature).</div>';return;}
+    try{
+      const dec=s=>JSON.parse(atob(s.replace(/-/g,"+").replace(/_/g,"/")));
+      const hdr=dec(parts[0]), pay=dec(parts[1]);
+      const algNone=String(hdr.alg||"").toLowerCase()==="none";
+      const expired=pay.exp && (pay.exp*1000 < Date.now());
+      out.innerHTML=`
+        ${algNone?'<div class="notice error">Warning: Insecure <code>alg: none</code> detected!</div>':''}
+        ${expired?'<div class="notice error">Token is expired (<code>exp</code> is in the past).</div>':''}
+        <div class="meta-kv">
+          <div class="meta-cell"><b>Header</b><pre style="margin:6px 0 0;white-space:pre-wrap;font-size:11.5px">${esc(JSON.stringify(hdr,null,2))}</pre></div>
+          <div class="meta-cell"><b>Payload</b><pre style="margin:6px 0 0;white-space:pre-wrap;font-size:11.5px">${esc(JSON.stringify(pay,null,2))}</pre></div>
+        </div>`;
+    }catch(_){out.innerHTML='<div class="notice error">Could not decode Base64Url JSON in JWT.</div>';}
   };
 })();
 </script>

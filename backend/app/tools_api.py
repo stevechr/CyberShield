@@ -244,3 +244,57 @@ async def free_file_malware_scan(request: Request, file: UploadFile = File(...))
         "clamav": clamav,
         "findings": findings,
     }
+
+
+class EmailSecIn(BaseModel):
+    domain: str = Field(min_length=3, max_length=255)
+
+
+@router.post("/email-security")
+def check_email_security(payload: EmailSecIn, request: Request):
+    """Free DNS SPF & DMARC email-spoofing protection check."""
+    import dns.resolver
+    from app.scanner import extract_hostname_from_target, UnsafeTarget
+
+    _rate_limit(request)
+    try:
+        domain = extract_hostname_from_target(payload.domain)
+    except UnsafeTarget as exc:
+        raise HTTPException(422, str(exc))
+
+    def _txt(name: str) -> list[str]:
+        try:
+            ans = dns.resolver.resolve(name, "TXT", lifetime=4)
+            return [b"".join(r.strings).decode("utf-8", "replace") for r in ans]
+        except Exception:
+            return []
+
+    root_txt = _txt(domain)
+    dmarc_txt = _txt(f"_dmarc.{domain}")
+    spf_records = [t for t in root_txt if "v=spf1" in t.lower()]
+    dmarc_records = [t for t in dmarc_txt if "v=dmarc1" in t.lower()]
+
+    findings = []
+    score = 0
+    if not spf_records:
+        score += 40
+        findings.append({"severity": "high", "label": "SPF record missing", "detail": f"No v=spf1 TXT record found on {domain}; attackers may spoof emails from your domain."})
+    elif any("+all" in r.lower() for r in spf_records):
+        score += 35
+        findings.append({"severity": "high", "label": "Permissive SPF (+all)", "detail": "SPF allows any server to send mail (+all). Use ~all or -all."})
+    if not dmarc_records:
+        score += 40
+        findings.append({"severity": "high", "label": "DMARC record missing", "detail": f"No v=DMARC1 record found at _dmarc.{domain}."})
+    elif any("p=none" in r.lower() for r in dmarc_records):
+        score += 15
+        findings.append({"severity": "medium", "label": "DMARC in monitor-only mode (p=none)", "detail": "Upgrade DMARC policy to p=quarantine or p=reject for active spoofing protection."})
+
+    verdict = "malicious" if score >= 60 else ("suspicious" if score >= 15 else "clean")
+    return {
+        "domain": domain,
+        "spf": spf_records,
+        "dmarc": dmarc_records,
+        "verdict": verdict,
+        "risk_score": score,
+        "findings": findings,
+    }

@@ -151,6 +151,10 @@ def test_url_spam_checker_and_file_malware_scanner(monkeypatch):
         assert r_spoof.status_code == 200
         assert r_spoof.json()["verdict"] == "malicious"
 
+        r_eml = client.post("/api/tools/email-security", json={"domain": "example.com"})
+        assert r_eml.status_code == 200
+        assert "spf" in r_eml.json() and "dmarc" in r_eml.json()
+
 
 def test_desktop_downloads_licensing_transfer_and_zip_audit(tmp_path):
     import io, sys, zipfile
