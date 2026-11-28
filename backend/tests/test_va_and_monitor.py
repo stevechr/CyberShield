@@ -176,7 +176,10 @@ def test_desktop_downloads_licensing_transfer_and_zip_audit(tmp_path):
         assert dl_win.status_code == 200
         assert dl_win.content[:2] == b"MZ"
 
-        for plat, expected_launcher in [("macos", "CybersoftShieldVA.command"), ("linux", "cybersoft-shield-va.sh")]:
+        for plat, expected_launcher in [
+            ("macos", "CybersoftShieldVA.app/Contents/MacOS/CybersoftShieldVA"),
+            ("linux", "CybersoftShieldVA.desktop"),
+        ]:
             dl = client.get(f"/api/desktop/download/{plat}")
             assert dl.status_code == 200
             with zipfile.ZipFile(io.BytesIO(dl.content), "r") as zf:

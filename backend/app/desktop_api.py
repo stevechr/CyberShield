@@ -123,10 +123,38 @@ def download_desktop_tool(platform_name: str):
             info = zipfile.ZipInfo("CybersoftShieldVA.command")
             info.external_attr = 0o755 << 16
             zf.writestr(info, "#!/bin/bash\ncd \"$(dirname \"$0\")\"\npython3 shield_va_desktop.py\n")
+
+            plist = (
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+                '<plist version="1.0"><dict>\n'
+                '<key>CFBundleName</key><string>CybersoftShieldVA</string>\n'
+                '<key>CFBundleDisplayName</key><string>Cybersoft Shield VA</string>\n'
+                '<key>CFBundleIdentifier</key><string>com.cybersoftshield.desktopva</string>\n'
+                f'<key>CFBundleVersion</key><string>{DESKTOP_VERSION}</string>\n'
+                '<key>CFBundleExecutable</key><string>CybersoftShieldVA</string>\n'
+                '<key>CFBundlePackageType</key><string>APPL</string>\n'
+                '</dict></plist>\n'
+            )
+            zf.writestr("CybersoftShieldVA.app/Contents/Info.plist", plist)
+            zf.writestr("CybersoftShieldVA.app/Contents/Resources/shield_va_desktop.py", script_bytes)
+            app_exec = zipfile.ZipInfo("CybersoftShieldVA.app/Contents/MacOS/CybersoftShieldVA")
+            app_exec.external_attr = 0o755 << 16
+            zf.writestr(app_exec, "#!/bin/bash\nDIR=\"$(cd \"$(dirname \"$0\")/../Resources\" && pwd)\"\nexec python3 \"$DIR/shield_va_desktop.py\" \"$@\"\n")
         else:
             info = zipfile.ZipInfo("cybersoft-shield-va.sh")
             info.external_attr = 0o755 << 16
-            zf.writestr(info, "#!/usr/bin/env bash\ncd \"$(dirname \"$0\")\"\npython3 shield_va_desktop.py\n")
+            zf.writestr(info, "#!/usr/bin/env bash\ncd \"$(dirname \"$0\")\"\nexec python3 shield_va_desktop.py \"$@\"\n")
+            desktop_entry = (
+                "[Desktop Entry]\n"
+                "Type=Application\n"
+                "Name=Cybersoft Shield VA\n"
+                "Comment=Offline Web, LAN & Source Vulnerability Assessment\n"
+                "Exec=bash -c 'cd \"$(dirname \"%k\")\" && python3 shield_va_desktop.py'\n"
+                "Terminal=false\n"
+                "Categories=Security;Network;\n"
+            )
+            zf.writestr("CybersoftShieldVA.desktop", desktop_entry)
 
     buf.seek(0)
     filename = f"cybersoft-shield-va-{plat}-{DESKTOP_VERSION}.zip"

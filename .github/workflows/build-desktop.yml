@@ -1,0 +1,38 @@
+name: Build Desktop VA Binaries (Windows, Linux, macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/shield_va_desktop.py"
+      - ".github/workflows/build-desktop.yml"
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: CybersoftShieldVA-windows
+            args: "--noconfirm --onefile --windowed --name CybersoftShieldVA shield_va_desktop.py"
+          - os: ubuntu-latest
+            artifact: CybersoftShieldVA-linux
+            args: "--noconfirm --onefile --name CybersoftShieldVA-linux shield_va_desktop.py"
+          - os: macos-latest
+            artifact: CybersoftShieldVA-macos
+            args: "--noconfirm --windowed --name CybersoftShieldVA shield_va_desktop.py"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+      - name: Build native executable
+        working-directory: desktop
+        run: pyinstaller ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: desktop/dist/
