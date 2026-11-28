@@ -256,7 +256,7 @@ def check_email_security(payload: EmailSecIn, request: Request):
     import dns.resolver
     from app.scanner import extract_hostname_from_target, UnsafeTarget
 
-    _rate_limit(request)
+    _enforce_rate_limit(_client_ip(request))
     try:
         domain = extract_hostname_from_target(payload.domain)
     except UnsafeTarget as exc:
