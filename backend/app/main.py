@@ -59,11 +59,14 @@ async def security_headers(request:Request,call_next):
     response.headers["X-Content-Type-Options"]="nosniff"
     response.headers["X-Frame-Options"]="DENY"
     response.headers["Referrer-Policy"]="strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=()"
+    response.headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    response.headers["Cross-Origin-Opener-Policy"]="same-origin"
+    response.headers["Cross-Origin-Resource-Policy"]="same-origin"
+    response.headers["X-Permitted-Cross-Domain-Policies"]="none"
     response.headers["Content-Security-Policy"]="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     response.headers["Cache-Control"]="no-store" if request.url.path.startswith("/api/") else "no-cache"
     if settings.cookie_secure:
-        response.headers["Strict-Transport-Security"]="max-age=31536000"
+        response.headers["Strict-Transport-Security"]="max-age=63072000; includeSubDomains; preload"
     logging.getLogger("cybersoft.access").info("request_complete",extra={
         "request_id":request_id,"method":request.method,"path":request.url.path,
         "status_code":response.status_code,"duration_ms":round((time.monotonic()-started)*1000,2)})

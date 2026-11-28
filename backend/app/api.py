@@ -68,7 +68,9 @@ def register(payload:RegisterIn,response:Response,db:Session=Depends(get_db)):
     return result
 
 @router.post("/auth/login")
-def login(payload:LoginIn,response:Response,db:Session=Depends(get_db)):
+def login(payload:LoginIn,response:Response,request:Request,db:Session=Depends(get_db)):
+    from app.free_scan_api import _client_ip,_enforce_rate_limit
+    _enforce_rate_limit(_client_ip(request),limit=12,window_sec=60)
     user=db.query(User).filter(User.email==payload.email.strip().lower()).first()
     if not user or not user.is_active or not verify_password(payload.password,user.password_hash):
         raise HTTPException(401,"Invalid email or password.")
@@ -88,6 +90,8 @@ def login(payload:LoginIn,response:Response,db:Session=Depends(get_db)):
 
 @router.post("/auth/mfa/verify")
 def verify_mfa(payload:dict,response:Response,request:Request,db:Session=Depends(get_db)):
+    from app.free_scan_api import _client_ip,_enforce_rate_limit
+    _enforce_rate_limit(_client_ip(request),limit=10,window_sec=60)
     token=request.cookies.get("cs_mfa")
     if not token: raise HTTPException(401,"MFA challenge expired.")
     try:
