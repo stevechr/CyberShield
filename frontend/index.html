@@ -4,19 +4,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Cybersoft Shield — Vulnerability Assessment &amp; 24/7 Security Monitoring</title>
+  <title>Cybersoft Shield — Is Your Website Truly Secured?</title>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cybersoft Shield">
-  <meta property="og:title" content="Cybersoft Shield — Vulnerability Assessment &amp; 24/7 Security Monitoring">
-  <meta property="og:description" content="Instant Free Web VA Scans, Pay-Per-Scan Deep Assessments, 24/7 Uptime &amp; Defacement Monitoring, Free URL/Malware Tools, and Offline Desktop VA (.exe/.command/.sh).">
+  <meta property="og:title" content="Cybersoft Shield — Is Your Website Truly Secured?">
+  <meta property="og:description" content="Check exposed headers, TLS expiry, open ports, malware, and defacement risk in seconds. Free Web VA Scan, 24/7 Monitoring, and Offline Desktop VA (.exe/.command/.sh).">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Cybersoft Shield — Vulnerability Assessment &amp; 24/7 Security Monitoring">
-  <meta name="twitter:description" content="Instant Free Web VA Scans, Pay-Per-Scan Deep Assessments, 24/7 Uptime &amp; Defacement Monitoring, Free URL/Malware Tools, and Offline Desktop VA (.exe/.command/.sh).">
-  <meta name="description" content="Instant Free Web VA Scans, Pay-Per-Scan Deep Assessments, 24/7 Uptime &amp; Defacement Monitoring, Free URL/Malware Tools, and Offline Desktop VA (.exe/.command/.sh).">
+  <meta name="twitter:title" content="Cybersoft Shield — Is Your Website Truly Secured?">
+  <meta name="twitter:description" content="Check exposed headers, TLS expiry, open ports, malware, and defacement risk in seconds. Free Web VA Scan, 24/7 Monitoring, and Offline Desktop VA (.exe/.command/.sh).">
+  <meta name="description" content="Check exposed headers, TLS expiry, open ports, malware, and defacement risk in seconds. Free Web VA Scan, 24/7 Monitoring, and Offline Desktop VA (.exe/.command/.sh).">
   <meta name="theme-color" content="#f4f8fe">
   <link rel="stylesheet" href="/site.css?v=4">
   <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("cs_theme")==="dark"?"dark":"light");}catch(_){}</script>
   <script defer src="/site.js?v=3"></script>
+  <style>
+    .hero-check{display:flex;gap:10px;margin-top:22px;max-width:560px;flex-wrap:wrap}
+    .hero-check input{flex:1;min-width:220px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px}
+    .trust-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px;max-width:560px}
+    .trust-stat{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+    .trust-stat b{display:block;font-size:17px;color:var(--heading);letter-spacing:-.02em}
+    .trust-stat span{font-size:12px;color:var(--muted)}
+    .risk-panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:24px;box-shadow:var(--shadow)}
+    .risk-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:10px;font-size:13px}
+    .risk-row b{color:var(--heading);display:block}
+    .risk-row small{color:var(--muted);font-size:11.5px}
+    .risk-pill{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+    .rp-crit{background:var(--sev-crit-bg);color:var(--sev-crit-ink)}
+    .rp-high{background:var(--sev-high-bg);color:var(--sev-high-ink)}
+    .rp-med{background:var(--sev-med-bg);color:var(--sev-med-ink)}
+    .rp-ok{background:var(--badge-up-bg);color:var(--badge-up-ink)}
+    @media(max-width:640px){.trust-strip{grid-template-columns:1fr}}
+  </style>
 </head>
 
 <body>
@@ -30,71 +48,110 @@
   <main>
     <section class="container hero">
       <div>
-        <span class="eyebrow">ENTERPRISE SECURITY COMMAND · WEB &amp; DESKTOP</span>
-        <h1>Evidence-Driven Vulnerability Assessment &amp; 24/7 Monitoring.</h1>
-        <p class="lead">Verify TLS, security headers, open services, malware, and defacement risk in seconds — online via our web platform or 100% offline with the standalone Desktop VA Suite.</p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
-          <a class="btn primary" href="/free-scan.html">Run Free VA Scan</a>
-          <a class="btn secondary" href="/download.html">Download Desktop VA (.exe)</a>
+        <span class="eyebrow">ZERO-GUESSING SECURITY POSTURE · WEB &amp; DESKTOP</span>
+        <h1>Is Your Website <span style="color:var(--accent)">Truly Secured?</span></h1>
+        <p class="lead">Expiring TLS certificates, missing security headers, exposed <code>.env</code> secrets, or silent defacement often go unnoticed until attackers find them first. Verify your real exposure in 10 seconds.</p>
+        <form class="hero-check" onsubmit="event.preventDefault();const h=document.getElementById('heroHost').value.trim();location.href='/free-scan.html'+(h?'?host='+encodeURIComponent(h):'');">
+          <input id="heroHost" type="text" placeholder="Enter your domain (e.g. yoursite.com)" aria-label="Target domain">
+          <button class="btn primary" type="submit">Check Now — Free</button>
+        </form>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+          <a class="btn secondary" href="/download.html">Download Desktop VA (.exe / .command / .sh)</a>
+          <a class="btn secondary" href="/monitor.html">Enable 24/7 Monitor</a>
+        </div>
+        <div class="trust-strip">
+          <div class="trust-stat"><b>10 sec</b><span>Baseline TLS &amp; Header Audit</span></div>
+          <div class="trust-stat"><b>24 / 7</b><span>Uptime &amp; Defacement Watch</span></div>
+          <div class="trust-stat"><b>100% Offline</b><span>Desktop LAN &amp; Source SAST</span></div>
         </div>
       </div>
-      <div class="box" style="margin:0">
-        <span class="eyebrow">LIVE PLATFORM SNAPSHOT</span>
-        <h3 style="margin:10px 0 8px">Unified Web, LAN &amp; Source Security</h3>
-        <div class="console">
-          <div>[+] Free Web VA: TLS, 6 Headers, HTTP-&gt;HTTPS</div>
-          <div>[+] Pay &amp; Scan: Deep Port, Path &amp; Header Audit</div>
-          <div>[+] 24/7 Monitor: Uptime, TLS &amp; Defacement Alerts</div>
-          <div>[+] Free Tools: URL Spam &amp; File Malware Check</div>
-          <div>[+] Desktop Suite: CIDR, WAS, SAST, PDF/HTML/CSV</div>
+
+      <aside class="risk-panel" aria-label="Common Blind Spots">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <span class="eyebrow">COMMON BLIND SPOTS</span>
+          <span class="risk-pill rp-ok">LIVE VERIFICATION</span>
+        </div>
+        <h3 style="margin:10px 0 4px">What Could Be Exposed Right Now?</h3>
+        <p class="muted small" style="margin:0 0 12px">Most teams assume they are protected — until an external check proves otherwise.</p>
+        <div class="risk-row">
+          <div><b>Exposed Configs &amp; Secrets</b><small>Public <code>/.env</code>, <code>/.git/HEAD</code>, or leaked API keys</small></div>
+          <span class="risk-pill rp-crit">CRITICAL</span>
+        </div>
+        <div class="risk-row">
+          <div><b>TLS Expiry &amp; Weak Ciphers</b><small>Certificates expiring within 14 days or TLS 1.0/1.1</small></div>
+          <span class="risk-pill rp-high">HIGH</span>
+        </div>
+        <div class="risk-row">
+          <div><b>Missing HSTS / CSP / Redirect</b><small>Clickjacking, downgrade, and XSS header gaps</small></div>
+          <span class="risk-pill rp-med">MEDIUM</span>
+        </div>
+        <div class="risk-row">
+          <div><b>Silent Defacement &amp; Downtime</b><small>Unauthorized page edits caught immediately 24/7</small></div>
+          <span class="risk-pill rp-high">MONITORED</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">WHY TEAMS TRUST CYBERSOFT SHIELD</span>
+          <h2>Stop assuming you're safe. Verify with traceable proof.</h2>
+          <p class="muted">Built for founders, DevOps, and security teams who need real evidence — not vague marketing scores.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <span class="eyebrow">01 · ZERO BLIND SPOTS</span>
+            <h3 style="margin-top:10px">Free Web VA Scan</h3>
+            <p>Instant baseline audit for TLS validity, 14-day expiry, all 6 security headers, HTTP-to-HTTPS redirect, and CMS/hosting fingerprint.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/free-scan.html">Run Free Scan</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">02 · ON-DEMAND DEPTH</span>
+            <h3 style="margin-top:10px">Pay &amp; Scan</h3>
+            <p>Need deeper checks without a monthly contract? Pick Basic, Standard, or Advanced pay-per-scan with full evidence.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/pay-scan.html">Select a Tier</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">03 · ALWAYS WATCHING</span>
+            <h3 style="margin-top:10px">24/7 Uptime &amp; Defacement</h3>
+            <p>Detect outages, TLS expiry, and unexpected HTML/content tampering the moment they happen.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/monitor.html">Start 24/7 Monitor</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">04 · INSTANT CHECKERS</span>
+            <h3 style="margin-top:10px">URL Spam &amp; Malware Tools</h3>
+            <p>Verify suspicious links for phishing/spam and inspect uploaded files for malware signatures and executable spoofing.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/tools.html">Open Free Tools</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">05 · NEXT-LEVEL OFFLINE</span>
+            <h3 style="margin-top:10px">Desktop VA Suite</h3>
+            <p>Run Qualys-style QID/TruRisk audits, CIDR subnet discovery, ZIP/source SAST, scheduled scans, and PDF/HTML/CSV reports offline.</p>
+            <div style="margin-top:16px"><a class="btn primary" href="/download.html">Download for Your OS</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">06 · CLEAR PLANS</span>
+            <h3 style="margin-top:10px">Transparent Pricing</h3>
+            <p>Compare free baseline checks, pay-per-scan tiers, 24/7 monitoring, and single-device desktop licensing.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/pricing.html">View Pricing</a></div>
+          </article>
         </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">PLATFORM MODULES</span>
-          <h2>Choose the right tool for every security check.</h2>
-          <p class="muted">Every module focuses on verified observations, clear severity ratings, and actionable remediation.</p>
-        </div>
-        <div class="cards">
-          <article class="card">
-            <span class="eyebrow">FREE · NO LOGIN</span>
-            <h3 style="margin-top:10px">Free Web VA Scan</h3>
-            <p>Check any public hostname for TLS certificate validity, 14-day expiry, 6 core security headers, and HTTP-to-HTTPS redirects.</p>
-            <div style="margin-top:16px"><a class="btn secondary" href="/free-scan.html">Open Free Scan</a></div>
-          </article>
-          <article class="card">
-            <span class="eyebrow">PAY PER SCAN</span>
-            <h3 style="margin-top:10px">Pay &amp; Scan</h3>
-            <p>Run deeper Basic, Standard, or Advanced assessments on demand with no monthly subscription required.</p>
-            <div style="margin-top:16px"><a class="btn secondary" href="/pay-scan.html">Select a Tier</a></div>
-          </article>
-          <article class="card">
-            <span class="eyebrow">CONTINUOUS</span>
-            <h3 style="margin-top:10px">24/7 Monitor</h3>
-            <p>Track website uptime, response latency, TLS expiry, and unexpected HTML/defacement changes around the clock.</p>
-            <div style="margin-top:16px"><a class="btn secondary" href="/monitor.html">Open 24/7 Monitor</a></div>
-          </article>
-          <article class="card">
-            <span class="eyebrow">FREE UTILITIES</span>
-            <h3 style="margin-top:10px">URL &amp; File Malware Tools</h3>
-            <p>Verify whether a URL is legitimate or phishing/spam, and inspect uploaded files for malware signatures and suspicious headers.</p>
-            <div style="margin-top:16px"><a class="btn secondary" href="/tools.html">Open Free Tools</a></div>
-          </article>
-          <article class="card">
-            <span class="eyebrow">WINDOWS · MACOS · LINUX</span>
-            <h3 style="margin-top:10px">Desktop VA Application</h3>
-            <p>Offline Web/LAN scanner with Qualys-style QID/TruRisk scoring, CIDR subnet discovery, ZIP/source SAST, scheduled scans, and PDF/HTML/CSV export.</p>
-            <div style="margin-top:16px"><a class="btn primary" href="/download.html">Download Desktop App</a></div>
-          </article>
-          <article class="card">
-            <span class="eyebrow">PLANS &amp; ADVISORY</span>
-            <h3 style="margin-top:10px">Pricing &amp; Contact</h3>
-            <p>Compare scan tiers, single-device desktop licensing, and enterprise support options tailored to your team.</p>
-            <div style="margin-top:16px"><a class="btn secondary" href="/pricing.html">View Pricing</a></div>
-          </article>
+        <div class="cta">
+          <div>
+            <span class="eyebrow">ARE YOU SURE YOUR SITE IS SAFE TODAY?</span>
+            <h2 style="margin:10px 0 6px">Don't wait for a breach notice to find out.</h2>
+            <p class="muted" style="margin:0">Run your first security baseline check in seconds — no account or credit card required.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;flex-shrink:0">
+            <a class="btn primary" href="/free-scan.html">Check My Website Free</a>
+            <a class="btn secondary" href="/contact.html">Talk to Security Team</a>
+          </div>
         </div>
       </div>
     </section>

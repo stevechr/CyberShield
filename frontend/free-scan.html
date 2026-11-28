@@ -566,7 +566,9 @@
 
         document.getElementById("resultsCard").style.display = "block";
         document.getElementById("resultsCard").scrollIntoView({ behavior: "smooth", block: "start" });
-        loadQuota();
+        const qHost = new URLSearchParams(location.search).get("host");
+      if (qHost) document.getElementById("hostInput").value = qHost;
+      loadQuota();
       }
 
       document.getElementById("scanBtn").onclick = async () => {
@@ -608,6 +610,8 @@
         document.getElementById("hostInput").focus();
       };
 
+      const qHost = new URLSearchParams(location.search).get("host");
+      if (qHost) document.getElementById("hostInput").value = qHost;
       loadQuota();
     </script>
 </body>
