@@ -114,6 +114,47 @@
   document.addEventListener("DOMContentLoaded", () => {
     mountNavControls();
 
+    const hdr = document.querySelector(".site-header");
+    if (hdr) {
+      const onScroll = () => hdr.classList.toggle("scrolled", window.scrollY > 8);
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    }
+
+    const toastEl = document.createElement("div");
+    toastEl.className = "cs-toast";
+    toastEl.setAttribute("role", "status");
+    document.body.appendChild(toastEl);
+    let toastTimer = null;
+    window.csToast = msg => {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    };
+
+    document.addEventListener("click", e => {
+      const chip = e.target.closest(".copy-chip");
+      if (!chip) return;
+      const val = chip.getAttribute("data-copy") || "";
+      if (val && navigator.clipboard) {
+        navigator.clipboard.writeText(val).then(() => window.csToast("Copied to clipboard"));
+      }
+    });
+
+    new MutationObserver(() => {
+      document.querySelectorAll(".notice code").forEach(c => {
+        if (c.dataset.copyReady) return;
+        c.dataset.copyReady = "1";
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "copy-chip";
+        b.textContent = "Copy";
+        b.setAttribute("data-copy", c.textContent.trim());
+        c.insertAdjacentElement("afterend", b);
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+
     const form = document.querySelector("[data-lead-form]");
     if (form) form.addEventListener("submit", async e => {
       e.preventDefault(); const out = form.querySelector("[data-result]");
