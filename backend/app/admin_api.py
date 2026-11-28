@@ -1,13 +1,14 @@
-from fastapi import APIRouter,Depends,HTTPException
+from fastapi import APIRouter,Depends,HTTPException,Response
 from pydantic import BaseModel,Field
 from sqlalchemy.orm import Session
 from sqlalchemy import func,text
 from app.database import get_db
 from app.api import get_user
-from app.models import User,Organization,ScanJob,Finding,Asset,AuditEvent
+from app.models import User,Organization,Membership,ScanJob,Finding,Asset,AuditEvent
 from app.enterprise_models import Lead,Payment,Subscription,Plan,Ticket,TicketMessage,Agent,Incident
 from app.config import settings
 from app.audit import record_audit
+from app.security import hash_password,validate_password,set_cookies
 
 router=APIRouter(prefix="/api/admin",tags=["platform-admin"])
 
@@ -25,6 +26,39 @@ class PlanUpdate(BaseModel):
     currency:str=Field(default="USD",pattern="^(USD|LKR)$")
     active:bool=True
     features:dict=Field(default_factory=dict)
+
+class AdminBootstrapIn(BaseModel):
+    email:str=Field(min_length=5,max_length=320)
+    password:str=Field(min_length=12,max_length=128)
+
+@router.get("/bootstrap-status")
+def admin_bootstrap_status(db:Session=Depends(get_db)):
+    admins=sorted(settings.admin_email_set)
+    if not admins:
+        return {"needs_setup":False,"admin_email":None}
+    exists=db.query(User).filter(func.lower(User.email).in_(admins)).first()
+    return {"needs_setup":exists is None,"admin_email":admins[0]}
+
+@router.post("/bootstrap",status_code=201)
+def admin_bootstrap(payload:AdminBootstrapIn,response:Response,db:Session=Depends(get_db)):
+    email=payload.email.strip().lower()
+    if email not in settings.admin_email_set:
+        raise HTTPException(403,"Email is not configured as a platform administrator.")
+    admins=sorted(settings.admin_email_set)
+    if db.query(User).filter(func.lower(User.email).in_(admins)).first():
+        raise HTTPException(409,"Admin password is already set. Sign in normally.")
+    try:
+        validate_password(payload.password)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+    user=User(email=email,password_hash=hash_password(payload.password),email_verified=True,is_active=True)
+    org=Organization(name="Cybersoft Shield Command")
+    db.add_all([user,org]); db.flush()
+    db.add(Membership(org_id=org.id,user_id=user.id,role="owner"))
+    record_audit(db,org_id=org.id,actor_id=user.id,action="admin.bootstrapped",resource_type="user",resource_id=user.id)
+    db.commit()
+    set_cookies(response,user.id)
+    return {"ok":True,"email":user.email,"mfa_enabled":False}
 
 @router.get("/me")
 def admin_me(admin:User=Depends(platform_admin)):

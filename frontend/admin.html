@@ -60,10 +60,11 @@
         <p class="muted small" style="margin:0 0 16px">Sign in with an administrator account. Two-Factor Authentication (TOTP) is enforced for platform operations.</p>
         <form id="loginForm">
           <label for="admEmail">Admin Email</label>
-          <input id="admEmail" type="email" placeholder="admin@cybersoftshield.com" required>
+          <input id="admEmail" type="email" value="stevechristopher96@gmail.com" placeholder="stevechristopher96@gmail.com" required>
           <label for="admPass">Password</label>
-          <input id="admPass" type="password" placeholder="••••••••••••" required>
+          <input id="admPass" type="password" placeholder="Enter your password" required>
           <button class="btn primary" id="loginBtn" type="submit" style="width:100%;margin-top:16px">Sign In</button>
+          <p id="setupHint" class="muted small hidden" style="margin:10px 0 0">First-time setup: enter your desired strong password (12+ chars) and it will be hashed &amp; saved securely on first sign-in.</p>
         </form>
         <form id="mfaForm" class="hidden" style="margin-top:14px">
           <div class="notice">Enter the 6-digit code from your Authenticator app.</div>
@@ -229,10 +230,19 @@
       document.querySelectorAll("[data-plan-save]").forEach(b => b.onclick = async () => { const amt = Number(document.querySelector(`[data-plan-amt="${b.dataset.planSave}"]`).value); await api("/admin/plans/" + b.dataset.planSave, { method: "PUT", body: JSON.stringify({ name: b.dataset.planName, description: b.dataset.planDesc, amount_minor: amt, currency: b.dataset.planCurr, active: true, features: {} }) }); note("Plan price updated."); loadDashboard(); });
     }
 
+    let needsFirstSetup = false;
+
     $("loginForm").onsubmit = async e => {
       e.preventDefault();
       $("authMsg").innerHTML = "";
       try {
+        if (needsFirstSetup) {
+          await api("/admin/bootstrap", { method: "POST", body: JSON.stringify({ email: $("admEmail").value.trim(), password: $("admPass").value }) });
+          needsFirstSetup = false;
+          await loadDashboard();
+          $("setup2faBtn").click();
+          return;
+        }
         const res = await api("/auth/login", { method: "POST", body: JSON.stringify({ email: $("admEmail").value.trim(), password: $("admPass").value }) });
         if (res.mfa_required) {
           $("loginForm").classList.add("hidden");
@@ -276,7 +286,19 @@
     $("refresh").onclick = () => loadDashboard().catch(e => note(e.message, true));
     $("syncKev").onclick = async () => { try { const r = await api("/threat-intel/kev/sync", { method: "POST" }); note("CISA KEV sync queued: " + r.task_id); } catch (e) { note(e.message, true); } };
 
-    loadDashboard().catch(() => { $("authGate").classList.remove("hidden"); $("adminApp").classList.add("hidden"); });
+    loadDashboard().catch(async () => {
+      $("authGate").classList.remove("hidden");
+      $("adminApp").classList.add("hidden");
+      try {
+        const bs = await api("/admin/bootstrap-status");
+        if (bs.admin_email) $("admEmail").value = bs.admin_email;
+        if (bs.needs_setup) {
+          needsFirstSetup = true;
+          $("loginBtn").textContent = "Set Password & Sign In (First Time)";
+          $("setupHint").classList.remove("hidden");
+        }
+      } catch (_) {}
+    });
   </script>
 </body>
 </html>
