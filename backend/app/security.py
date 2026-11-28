@@ -58,7 +58,7 @@ def user_id_from_request(request: Request) -> str:
 def check_csrf(request: Request):
     csrf_exempt={"/api/auth/login","/api/auth/register","/api/auth/resend-verification",
         "/api/public/leads","/api/billing/webhooks/payhere","/api/agents/enroll","/api/agents/heartbeat",
-        "/api/free-scan","/api/pay-scan"}
+        "/api/free-scan","/api/pay-scan","/api/admin/bootstrap"}
     if request.method in {"POST","PUT","PATCH","DELETE"} and request.url.path not in csrf_exempt and not request.url.path.startswith("/api/monitor-247") and not request.url.path.startswith("/api/tools") and not request.url.path.startswith("/api/desktop"):
         origin = request.headers.get("origin")
         if origin and origin.rstrip("/") != settings.frontend_origin.rstrip("/"):
