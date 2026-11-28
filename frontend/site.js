@@ -38,34 +38,81 @@
     return data;
   }
 
-  function mountThemeToggle() {
-    if (document.getElementById("themeToggleBtn")) return;
+  function syncActiveTabs() {
+    const cur = location.pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+    document.querySelectorAll(".nav-links a, .mobile-nav-drawer a").forEach(a => {
+      const href = (a.getAttribute("href") || "").replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+      const isMatch = href === cur;
+      a.classList.toggle("active-nav", isMatch);
+      if (isMatch) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+  }
+
+  function mountNavControls() {
+    const header = document.querySelector(".site-header");
     const container =
       document.querySelector(".site-header .nav") ||
       document.querySelector("header .actions") ||
       document.querySelector("header .top");
     if (!container) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "themeToggleBtn";
-    btn.className = "theme-toggle";
-    btn.title = "Switch Light / Dark theme";
-    btn.onclick = () => {
-      const next = getTheme() === "dark" ? "light" : "dark";
-      try { localStorage.setItem("cs_theme", next); } catch (_) {}
-      applyTheme(next);
-    };
-    const navActions = container.querySelector(".nav-actions");
-    if (navActions) {
-      navActions.appendChild(btn);
-    } else {
-      container.appendChild(btn);
+
+    let rightSlot = container.querySelector(".nav-actions") || container.querySelector(".nav-right");
+    if (!rightSlot && container.classList.contains("nav")) {
+      rightSlot = document.createElement("div");
+      rightSlot.className = "nav-right";
+      container.appendChild(rightSlot);
     }
+
+    if (!document.getElementById("themeToggleBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "themeToggleBtn";
+      btn.className = "theme-toggle";
+      btn.title = "Switch Light / Dark theme";
+      btn.onclick = () => {
+        const next = getTheme() === "dark" ? "light" : "dark";
+        try { localStorage.setItem("cs_theme", next); } catch (_) {}
+        applyTheme(next);
+      };
+      (rightSlot || container).appendChild(btn);
+    }
+
+    const navLinks = container.querySelector(".nav-links");
+    if (header && navLinks && !document.getElementById("navMenuBtn")) {
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.id = "navMenuBtn";
+      menuBtn.className = "nav-menu-btn";
+      menuBtn.setAttribute("aria-label", "Toggle navigation menu");
+      menuBtn.setAttribute("aria-expanded", "false");
+      menuBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+
+      const drawer = document.createElement("nav");
+      drawer.className = "mobile-nav-drawer";
+      drawer.setAttribute("aria-label", "Mobile navigation");
+      drawer.innerHTML = navLinks.innerHTML;
+      header.appendChild(drawer);
+
+      const closeDrawer = () => {
+        drawer.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      };
+      menuBtn.onclick = () => {
+        const open = drawer.classList.toggle("open");
+        menuBtn.setAttribute("aria-expanded", String(open));
+      };
+      drawer.querySelectorAll("a").forEach(a => a.addEventListener("click", closeDrawer));
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+      (rightSlot || container).appendChild(menuBtn);
+    }
+
+    syncActiveTabs();
     applyTheme(getTheme());
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    mountThemeToggle();
+    mountNavControls();
 
     const form = document.querySelector("[data-lead-form]");
     if (form) form.addEventListener("submit", async e => {
