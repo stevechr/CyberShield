@@ -61,7 +61,12 @@ def check_csrf(request: Request):
         "/api/free-scan","/api/pay-scan","/api/admin/bootstrap"}
     if request.method in {"POST","PUT","PATCH","DELETE"} and request.url.path not in csrf_exempt and not request.url.path.startswith("/api/monitor-247") and not request.url.path.startswith("/api/tools") and not request.url.path.startswith("/api/desktop"):
         origin = request.headers.get("origin")
-        if origin and origin.rstrip("/") != settings.frontend_origin.rstrip("/"):
+        host_hdr = request.headers.get("host", "")
+        same_origin = f"{request.url.scheme}://{host_hdr}" if host_hdr else ""
+        allowed_origins = {settings.frontend_origin.rstrip("/")}
+        if same_origin:
+            allowed_origins.add(same_origin.rstrip("/"))
+        if origin and origin.rstrip("/") not in allowed_origins:
             raise HTTPException(status_code=403, detail="Origin not allowed.")
         c, h = request.cookies.get("cs_csrf"), request.headers.get("x-csrf-token")
         if not c or not h or not hmac.compare_digest(c, h):
