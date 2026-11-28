@@ -9,7 +9,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 if os.environ.get("VERCEL"):
     os.environ.setdefault("DATABASE_URL", "sqlite:////tmp/shield.db")
-    os.environ.setdefault("ALLOWED_HOSTS", "localhost,127.0.0.1,.vercel.app")
+    os.environ.setdefault("ALLOWED_HOSTS", "localhost,127.0.0.1,*.vercel.app")
     os.environ.setdefault("PLATFORM_ADMIN_EMAILS", "stevechristopher96@gmail.com")
     os.environ.setdefault("JWT_SECRET", "vercel-runtime-change-me-in-env-vars-32bytes")
     os.environ.setdefault("MFA_ENCRYPTION_KEY", "iFW9lkIst9ukosU5odgxy0NtTrloFJF9tk7Td6zfqtk=")
