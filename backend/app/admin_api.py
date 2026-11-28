@@ -1,7 +1,7 @@
 from fastapi import APIRouter,Depends,HTTPException
 from pydantic import BaseModel,Field
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func,text
 from app.database import get_db
 from app.api import get_user
 from app.models import User,Organization,ScanJob,Finding,Asset,AuditEvent
@@ -26,12 +26,28 @@ class PlanUpdate(BaseModel):
     active:bool=True
     features:dict=Field(default_factory=dict)
 
+@router.get("/me")
+def admin_me(admin:User=Depends(platform_admin)):
+    return {"id":admin.id,"email":admin.email,"mfa_enabled":bool(admin.mfa_enabled)}
+
 @router.get("/overview")
 def overview(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
     count=lambda model: db.query(func.count(model.id)).scalar() or 0
+    free_scans=db.execute(text("SELECT COUNT(*) FROM free_va_scan_usage")).scalar() or 0
+    mon_total=db.execute(text("SELECT COUNT(*) FROM website_monitors")).scalar() or 0
+    mon_up=db.execute(text("SELECT COUNT(*) FROM website_monitors WHERE last_status='up'")).scalar() or 0
+    mon_down=db.execute(text("SELECT COUNT(*) FROM website_monitors WHERE last_status='down'")).scalar() or 0
+    mon_def=db.execute(text("SELECT COUNT(*) FROM website_monitors WHERE last_status='defaced'")).scalar() or 0
+    lic_total=db.execute(text("SELECT COUNT(*) FROM desktop_licenses")).scalar() or 0
+    lic_bound=db.execute(text("SELECT COUNT(*) FROM desktop_licenses WHERE bound_device_id IS NOT NULL")).scalar() or 0
+    leads_total=count(Lead)
+    leads_won=db.query(func.count(Lead.id)).filter(Lead.status=="won").scalar() or 0
     return {"organizations":count(Organization),"users":count(User),"assets":count(Asset),
-        "scans":count(ScanJob),"open_findings":db.query(func.count(Finding.id)).filter(Finding.status=="open").scalar() or 0,
+        "scans":count(ScanJob),"free_scans":int(free_scans),"open_findings":db.query(func.count(Finding.id)).filter(Finding.status=="open").scalar() or 0,
         "payments":count(Payment),"active_subscriptions":db.query(func.count(Subscription.id)).filter(Subscription.status=="active").scalar() or 0,
+        "leads_total":leads_total,"leads_won":leads_won,
+        "monitors_total":int(mon_total),"monitors_up":int(mon_up),"monitors_down":int(mon_down),"monitors_defaced":int(mon_def),
+        "desktop_licenses":int(lic_total),"desktop_licenses_bound":int(lic_bound),
         "open_tickets":db.query(func.count(Ticket.id)).filter(Ticket.status=="open").scalar() or 0,
         "active_agents":db.query(func.count(Agent.id)).filter(Agent.status=="active").scalar() or 0,
         "open_incidents":db.query(func.count(Incident.id)).filter(Incident.status.in_(["open","investigating"])).scalar() or 0}
@@ -119,8 +135,58 @@ def analytics(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
     mrr_minor=sum(p.amount_minor for s,p in active if p.interval=="month")
     mrr_minor+=sum(round(p.amount_minor/12) for s,p in active if p.interval=="year")
     paid=db.query(func.coalesce(func.sum(Payment.amount_minor),0)).filter(Payment.status=="paid").scalar() or 0
+    lic_count=db.execute(text("SELECT COUNT(*) FROM desktop_licenses")).scalar() or 0
+    desktop_rev_minor=int(lic_count)*4999
     return {"active_subscriptions":len(active),"estimated_mrr_minor":mrr_minor,
-        "lifetime_verified_payments_minor":int(paid),"currency_note":"Totals are not normalized across currencies; inspect individual payments before financial reporting."}
+        "lifetime_verified_payments_minor":int(paid),"desktop_licenses_revenue_minor":desktop_rev_minor,
+        "total_business_minor":int(paid)+desktop_rev_minor,
+        "currency_note":"Totals combine USD/LKR minor units; inspect individual payments before financial reporting."}
+
+@router.get("/monitors")
+def list_all_monitors(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    rows=db.execute(text("SELECT id,url,email,plan_slug,interval_minutes,enabled,last_status,last_http_code,last_checked_at,created_at FROM website_monitors ORDER BY created_at DESC LIMIT 300")).fetchall()
+    return [{"id":r[0],"url":r[1],"email":r[2],"plan_slug":r[3],"interval_minutes":r[4],"enabled":bool(r[5]),
+        "last_status":r[6],"last_http_code":r[7],"last_checked_at":str(r[8] or ""),"created_at":str(r[9] or "")} for r in rows]
+
+@router.patch("/monitors/{monitor_id}")
+def toggle_monitor(monitor_id:str,payload:dict,db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    enabled=bool(payload.get("enabled",True))
+    res=db.execute(text("UPDATE website_monitors SET enabled=:en WHERE id=:id"),{"en":1 if enabled else 0,"id":monitor_id})
+    if res.rowcount==0: raise HTTPException(404,"Monitor not found.")
+    record_audit(db,actor_id=admin.id,action="admin.monitor_toggled",resource_type="monitor",resource_id=monitor_id,details={"enabled":enabled})
+    db.commit()
+    return {"ok":True,"enabled":enabled}
+
+@router.delete("/monitors/{monitor_id}")
+def delete_monitor(monitor_id:str,db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    res=db.execute(text("DELETE FROM website_monitors WHERE id=:id"),{"id":monitor_id})
+    if res.rowcount==0: raise HTTPException(404,"Monitor not found.")
+    record_audit(db,actor_id=admin.id,action="admin.monitor_deleted",resource_type="monitor",resource_id=monitor_id)
+    db.commit()
+    return {"ok":True}
+
+@router.get("/desktop-licenses")
+def list_desktop_licenses(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    rows=db.execute(text("SELECT license_key,email,tier,bound_device_id,bound_device_name,transfer_count,created_at FROM desktop_licenses ORDER BY created_at DESC LIMIT 300")).fetchall()
+    return [{"license_key":r[0],"email":r[1],"tier":r[2],"bound_device_id":r[3],"bound_device_name":r[4],"transfer_count":r[5],"created_at":str(r[6] or "")} for r in rows]
+
+@router.post("/desktop-licenses/{license_key}/unbind")
+def unbind_desktop_license(license_key:str,db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    res=db.execute(text("UPDATE desktop_licenses SET bound_device_id=NULL,bound_device_name=NULL WHERE license_key=:lk"),{"lk":license_key})
+    if res.rowcount==0: raise HTTPException(404,"License not found.")
+    record_audit(db,actor_id=admin.id,action="admin.desktop_license_unbound",resource_type="desktop_license",resource_id=license_key)
+    db.commit()
+    return {"ok":True}
+
+@router.get("/free-scans")
+def list_free_scans(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    rows=db.execute(text("SELECT id,org_id,hostname,scanned_at FROM free_va_scan_usage ORDER BY scanned_at DESC LIMIT 100")).fetchall()
+    return [{"id":r[0],"ip":r[1],"hostname":r[2],"scanned_at":str(r[3] or "")} for r in rows]
+
+@router.get("/audit")
+def list_audit_events(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    rows=db.query(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(100).all()
+    return [{"id":e.id,"action":e.action,"resource_type":e.resource_type,"resource_id":e.resource_id,"details":e.details,"created_at":e.created_at} for e in rows]
 
 @router.get("/plans")
 def plans(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):

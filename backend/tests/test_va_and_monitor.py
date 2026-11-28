@@ -286,3 +286,56 @@ def test_desktop_scan_host_custom_port_and_headers():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_admin_2fa_login_and_business_controls():
+    import pyotp
+    from cryptography.fernet import Fernet
+    from app.config import settings
+
+    orig_admins = settings.admin_emails
+    orig_mfa_key = settings.mfa_encryption_key
+    settings.admin_emails = "boss@cybersoftshield.com"
+    settings.mfa_encryption_key = Fernet.generate_key().decode()
+    try:
+        with TestClient(app, base_url="http://localhost") as client:
+            reg = client.post("/api/auth/register", json={
+                "email": "boss@cybersoftshield.com",
+                "password": "AdminStrongPassword!99",
+                "org_name": "Cybersoft HQ",
+            })
+            assert reg.status_code == 201
+            tok = reg.json()["development_verification_token"]
+            assert client.get(f"/api/auth/verify-email?token={tok}").status_code == 200
+
+            login1 = client.post("/api/auth/login", json={
+                "email": "boss@cybersoftshield.com",
+                "password": "AdminStrongPassword!99",
+            })
+            assert login1.status_code == 200 and login1.json()["mfa_required"] is False
+
+            csrf = client.cookies.get("cs_csrf", "")
+            setup = client.post("/api/auth/mfa/setup", headers={"X-CSRF-Token": csrf})
+            assert setup.status_code == 200
+            secret = setup.json()["secret"]
+            code = pyotp.TOTP(secret).now()
+            en = client.post("/api/auth/mfa/enable", json={"code": code}, headers={"X-CSRF-Token": csrf})
+            assert en.status_code == 200 and en.json()["mfa_enabled"] is True
+
+            client.cookies.clear()
+            login2 = client.post("/api/auth/login", json={
+                "email": "boss@cybersoftshield.com",
+                "password": "AdminStrongPassword!99",
+            })
+            assert login2.status_code == 200 and login2.json()["mfa_required"] is True
+
+            ver = client.post("/api/auth/mfa/verify", json={"code": pyotp.TOTP(secret).now()}, headers={"X-CSRF-Token": client.cookies.get("cs_csrf", "")})
+            assert ver.status_code == 200 and ver.json()["mfa_verified"] is True
+
+            for ep in ("/api/admin/me", "/api/admin/overview", "/api/admin/analytics", "/api/admin/monitors", "/api/admin/desktop-licenses", "/api/admin/free-scans", "/api/admin/audit"):
+                r = client.get(ep)
+                assert r.status_code == 200, f"{ep} failed: {r.text}"
+            assert client.get("/api/admin/me").json()["mfa_enabled"] is True
+    finally:
+        settings.admin_emails = orig_admins
+        settings.mfa_encryption_key = orig_mfa_key

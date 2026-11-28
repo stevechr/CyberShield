@@ -1,45 +1,282 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platform Administration | Cybersoft Shield</title>
-<meta name="description" content="Cybersoft Shield platform operations and administration console.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Cybersoft Shield">
-<meta property="og:title" content="Platform Administration | Cybersoft Shield">
-<meta property="og:description" content="Cybersoft Shield platform operations and administration console.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Platform Administration | Cybersoft Shield">
-<meta name="twitter:description" content="Cybersoft Shield platform operations and administration console."><link rel="stylesheet" href="/site.css?v=4">
-<style>.admin-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.admin-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.admin-card b{display:block;font-size:26px}.admin-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted)}select{background:var(--input-bg);color:var(--heading);border:1px solid #2d4961;border-radius:8px;padding:7px}.small{font-size:12px}@media(max-width:800px){.admin-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:460px){.admin-grid{grid-template-columns:1fr}}</style><script defer src="/site.js?v=3"></script><script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("cs_theme")==="dark"?"dark":"light");}catch(_){}</script></head><body>
-<header class="site-header"><div class="container nav"><a class="brand" href="/"><span class="brand-mark">⬡</span><span>CYBERSOFT SHIELD<small style="display:block;color:#91a8ba;font-size:9px;letter-spacing:.2em;font-weight:600">PLATFORM ADMINISTRATION</small></span></a><div class="nav-actions"><a class="btn secondary" href="/workspace.html">Customer workspace</a><a class="btn primary" href="/portal.html">Portal</a></div></div></header>
-<main class="container"><section class="page-hero"><span class="eyebrow">CONTROL PLANE</span><h1>Platform <span class="gradient">operations.</span></h1><p class="lead">Customers, revenue indicators, leads, support tickets, background jobs and feed synchronization.</p><button id="refresh" class="btn primary">Refresh overview</button><button id="syncKev" class="btn">Sync CISA KEV</button><div id="msg" aria-live="polite"></div></section>
-<section class="admin-grid" id="metrics"></section>
-<section class="admin-box"><h2>Customers</h2><div id="customers"></div></section>
-<section class="admin-box"><h2>CRM leads</h2><div id="leads"></div></section>
-<section class="admin-box"><h2>Support tickets</h2><div id="tickets"></div></section>
-<section class="admin-box"><h2>Background scan jobs</h2><div id="jobs"></div></section>
-<section class="admin-box"><h2>Subscription plans</h2><div id="plans"></div></section>
-</main>
-<script>
-const API="/api";const $=id=>document.getElementById(id);
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function cookie(n){let m=document.cookie.match(new RegExp("(?:^|; )"+n+"=([^;]+)"));return m?decodeURIComponent(m[1]):""}
-async function api(path,opts={}){let h=new Headers(opts.headers||{});if(opts.body)h.set("Content-Type","application/json");if(!["GET","HEAD"].includes((opts.method||"GET").toUpperCase())&&cookie("cs_csrf"))h.set("X-CSRF-Token",cookie("cs_csrf"));let r=await fetch(API+path,{...opts,headers:h,credentials:"include",cache:"no-store"});let d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||r.status);return d}
-function note(s,err=false){$("msg").innerHTML=`<div class="notice ${err?"error":""}">${esc(s)}</div>`}
-function table(rows,cols){return `<div style="overflow:auto"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
-async function load(){
- try{
-  let [m,a,c,l,t,j,p]=await Promise.all([api("/admin/overview"),api("/admin/analytics"),api("/admin/customers"),api("/admin/leads"),api("/admin/tickets"),api("/admin/jobs"),api("/admin/plans")]);
-  let metrics={...m,estimated_mrr_minor:a.estimated_mrr_minor,lifetime_verified_payments_minor:a.lifetime_verified_payments_minor};
-  $("metrics").innerHTML=Object.entries(metrics).map(([k,v])=>`<div class="admin-card"><span class="muted small">${esc(k.replaceAll("_"," "))}</span><b>${esc(v)}</b>${k.endsWith("_minor")?'<span class="muted small">minor units; currencies not normalized</span>':""}</div>`).join("");
-  $("customers").innerHTML=table(c,[["Organization",x=>esc(x.name)],["Members",x=>x.members],["Assets",x=>x.assets],["Created",x=>esc(x.created_at)]]);
-  $("leads").innerHTML=table(l,[["Lead",x=>`<b>${esc(x.name)}</b><br>${esc(x.email)}<br>${esc(x.company)}<p>${esc(x.message)}</p>`],["Interest",x=>esc(x.service_interest)],["Status",x=>`<select data-lead-status="${esc(x.id)}">${["new","contacted","qualified","proposal","won","lost","spam"].map(s=>`<option ${s===x.status?"selected":""}>${s}</option>`).join("")}</select>`],["Save",x=>`<button class="btn" data-lead-save="${esc(x.id)}">Update</button>`]]);
-  $("tickets").innerHTML=table(t,[["Ticket",x=>`<b>${esc(x.title)}</b><br><span class="muted small">${esc(x.org_id)}</span>`],["Priority",x=>esc(x.priority)],["Status",x=>`<select data-ticket-status="${esc(x.id)}">${["open","in_progress","waiting_customer","resolved","closed"].map(s=>`<option ${s===x.status?"selected":""}>${s}</option>`).join("")}</select>`],["Actions",x=>`<button class="btn" data-ticket-save="${esc(x.id)}">Update</button> <button class="btn" data-ticket-view="${esc(x.id)}">View / reply</button>`]]);
-  $("jobs").innerHTML=table(j,[["Job",x=>esc(x.id)],["Organization",x=>esc(x.org_id)],["Profile",x=>esc(x.profile)],["Status",x=>esc(x.status)],["Created",x=>esc(x.created_at)]]);
-  $("plans").innerHTML=table(p,[["Plan",x=>esc(x.name)],["Price",x=>esc(x.currency)+" "+(x.currency==="LKR"?x.amount_minor:(x.amount_minor/100).toFixed(2))],["Interval",x=>esc(x.interval)],["Active",x=>x.active?"Yes":"No"],["Features",x=>esc(Object.keys(x.features||{}).filter(k=>x.features[k]).join(", "))]]);
-  document.querySelectorAll("[data-lead-save]").forEach(b=>b.onclick=async()=>{await api("/admin/leads/"+b.dataset.leadSave,{method:"PATCH",body:JSON.stringify({status:document.querySelector(`[data-lead-status="${b.dataset.leadSave}"]`).value})});note("Lead status updated.")});
-  document.querySelectorAll("[data-ticket-save]").forEach(b=>b.onclick=async()=>{await api("/admin/tickets/"+b.dataset.ticketSave,{method:"PATCH",body:JSON.stringify({status:document.querySelector(`[data-ticket-status="${b.dataset.ticketSave}"]`).value})});note("Ticket status updated.")});
-  document.querySelectorAll("[data-ticket-view]").forEach(b=>b.onclick=async()=>{let d=await api("/admin/tickets/"+b.dataset.ticketView);let msg=prompt("Ticket: "+d.title+"\\n\\n"+d.messages.map(m=>(m.is_internal?"[INTERNAL] ":"")+m.message).join("\\n---\\n")+"\\n\\nReply to customer (prefix with /internal to add internal note):");if(msg){let internal=msg.startsWith("/internal ");if(internal)msg=msg.slice(10);await api("/admin/tickets/"+b.dataset.ticketView+"/messages",{method:"POST",body:JSON.stringify({message:msg,is_internal:internal})});note("Ticket message added.");}});
- }catch(e){note(e.message,true)}
-}
-$("refresh").onclick=load;
-$("syncKev").onclick=async()=>{try{let r=await api("/threat-intel/kev/sync",{method:"POST"});note("CISA KEV sync queued: "+r.task_id)}catch(e){note(e.message,true)}};
-load();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Platform Administration &amp; Business Command | Cybersoft Shield</title>
+  <meta name="description" content="Cybersoft Shield platform operations, 2FA-protected admin dashboard, business analytics, and global monitoring.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cybersoft Shield">
+  <meta property="og:title" content="Platform Administration &amp; Business Command | Cybersoft Shield">
+  <meta property="og:description" content="Cybersoft Shield platform operations, 2FA-protected admin dashboard, business analytics, and global monitoring.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Platform Administration &amp; Business Command | Cybersoft Shield">
+  <meta name="twitter:description" content="Cybersoft Shield platform operations, 2FA-protected admin dashboard, business analytics, and global monitoring.">
+  <meta name="theme-color" content="#f4f8fe">
+  <link rel="stylesheet" href="/site.css?v=4">
+  <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("cs_theme")==="dark"?"dark":"light");}catch(_){}</script>
+  <script defer src="/site.js?v=3"></script>
+  <style>
+    .auth-shell{max-width:440px;margin:64px auto}
+    .admin-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+    .admin-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow),var(--inner-glow)}
+    .admin-card b{display:block;font-size:24px;color:var(--heading);margin-top:4px;letter-spacing:-.02em}
+    .admin-tabs{display:flex;gap:6px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);padding:5px;border-radius:12px;margin-bottom:18px}
+    .admin-tab{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+    .admin-tab:hover{color:var(--heading)}
+    .admin-tab.active{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+    .admin-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:var(--shadow),var(--inner-glow);overflow:auto}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+    .pill-ok{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--badge-up-bg);color:var(--badge-up-ink)}
+    .pill-warn{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--badge-chg-bg);color:var(--badge-chg-ink)}
+    .pill-err{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--badge-down-bg);color:var(--badge-down-ink)}
+    .hidden{display:none!important}
+    @media(max-width:960px){.admin-grid{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}}
+  </style>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span><span>CYBERSOFT SHIELD<small style="display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600">ADMIN COMMAND</small></span></a>
+      <div class="nav-right">
+        <span id="mfaBadge" class="pill-warn hidden">2FA Required</span>
+        <a class="btn secondary" href="/portal.html">Portal</a>
+        <button id="logoutBtn" class="btn secondary hidden" type="button">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom:64px">
+    <!-- Admin Login + 2FA View -->
+    <section id="authGate" class="auth-shell">
+      <div class="box">
+        <span class="eyebrow">RESTRICTED CONTROL PLANE</span>
+        <h1 style="font-size:28px;margin:10px 0 8px">Admin Sign In</h1>
+        <p class="muted small" style="margin:0 0 16px">Sign in with an administrator account. Two-Factor Authentication (TOTP) is enforced for platform operations.</p>
+        <form id="loginForm">
+          <label for="admEmail">Admin Email</label>
+          <input id="admEmail" type="email" placeholder="admin@cybersoftshield.com" required>
+          <label for="admPass">Password</label>
+          <input id="admPass" type="password" placeholder="••••••••••••" required>
+          <button class="btn primary" id="loginBtn" type="submit" style="width:100%;margin-top:16px">Sign In</button>
+        </form>
+        <form id="mfaForm" class="hidden" style="margin-top:14px">
+          <div class="notice">Enter the 6-digit code from your Authenticator app.</div>
+          <label for="mfaCode">2FA Authenticator Code</label>
+          <input id="mfaCode" inputmode="numeric" maxlength="6" placeholder="123456" style="font-family:ui-monospace,monospace;font-size:18px;letter-spacing:.2em;text-align:center" required>
+          <button class="btn primary" type="submit" style="width:100%;margin-top:14px">Verify 2FA &amp; Enter</button>
+        </form>
+        <div id="authMsg"></div>
+      </div>
+    </section>
+
+    <!-- Admin Command Dashboard -->
+    <section id="adminApp" class="hidden">
+      <div class="page-hero" style="padding:32px 0 18px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px">
+        <div>
+          <span class="eyebrow">EXECUTIVE BUSINESS &amp; SECURITY COMMAND</span>
+          <h1 style="margin:8px 0 6px">Platform <span style="color:var(--accent)">Overview &amp; Controls</span></h1>
+          <p class="muted" style="margin:0" id="adminWho">Signed in as administrator</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="setup2faBtn" class="btn secondary" type="button">Setup / Manage 2FA</button>
+          <button id="syncKev" class="btn secondary" type="button">Sync CISA KEV</button>
+          <button id="refresh" class="btn primary" type="button">Refresh All</button>
+        </div>
+      </div>
+
+      <div id="mfaSetupBox" class="admin-box hidden">
+        <span class="eyebrow">TWO-FACTOR AUTHENTICATION (TOTP)</span>
+        <h2 style="margin:8px 0 6px">Protect Admin Account with 2FA</h2>
+        <div id="mfaSecretOut" class="muted small"></div>
+        <div style="display:flex;gap:10px;max-width:360px;margin-top:12px">
+          <input id="enable2faCode" placeholder="6-digit code" maxlength="6" style="font-family:ui-monospace,monospace">
+          <button id="confirm2faBtn" class="btn primary" type="button">Enable 2FA</button>
+        </div>
+      </div>
+
+      <div id="msg" aria-live="polite"></div>
+
+      <section class="admin-grid" id="metrics"></section>
+
+      <div class="admin-tabs" role="tablist">
+        <button class="admin-tab active" data-tab="summary">Business Summary</button>
+        <button class="admin-tab" data-tab="monitors">24/7 Monitors</button>
+        <button class="admin-tab" data-tab="licenses">Desktop Licenses</button>
+        <button class="admin-tab" data-tab="crm">CRM Leads &amp; Tickets</button>
+        <button class="admin-tab" data-tab="platform">Customers, Jobs &amp; Plans</button>
+      </div>
+
+      <div id="tab-summary" class="tab-pane">
+        <div class="two-col">
+          <section class="admin-box"><h2>Recent Free VA Scans</h2><div id="freeScans"></div></section>
+          <section class="admin-box"><h2>Security &amp; Admin Audit Log</h2><div id="auditLog"></div></section>
+        </div>
+      </div>
+
+      <div id="tab-monitors" class="tab-pane hidden">
+        <section class="admin-box"><h2>All 24/7 Website Monitors</h2><div id="monitors"></div></section>
+      </div>
+
+      <div id="tab-licenses" class="tab-pane hidden">
+        <section class="admin-box"><h2>Desktop VA Licenses ($49.99 Single-Device)</h2><div id="licenses"></div></section>
+      </div>
+
+      <div id="tab-crm" class="tab-pane hidden">
+        <section class="admin-box"><h2>CRM Leads</h2><div id="leads"></div></section>
+        <section class="admin-box"><h2>Support Tickets</h2><div id="tickets"></div></section>
+      </div>
+
+      <div id="tab-platform" class="tab-pane hidden">
+        <section class="admin-box"><h2>Customers</h2><div id="customers"></div></section>
+        <section class="admin-box"><h2>Background Scan Jobs</h2><div id="jobs"></div></section>
+        <section class="admin-box"><h2>Plans &amp; Pricing Control</h2><div id="plans"></div></section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API = "/api";
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    function cookie(n) { const m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]+)")); return m ? decodeURIComponent(m[1]) : ""; }
+    async function api(path, opts = {}) {
+      const h = new Headers(opts.headers || {});
+      if (opts.body) h.set("Content-Type", "application/json");
+      if (!["GET", "HEAD"].includes((opts.method || "GET").toUpperCase()) && cookie("cs_csrf")) h.set("X-CSRF-Token", cookie("cs_csrf"));
+      const r = await fetch(API + path, { ...opts, headers: h, credentials: "include", cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(d.detail || ("HTTP " + r.status));
+      return d;
+    }
+    const note = (s, err = false, el = "msg") => { $(el).innerHTML = `<div class="notice ${err ? "error" : ""}">${esc(s)}</div>`; };
+    const table = (rows, cols) => rows.length ? `<div style="overflow:auto"><table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${c[1](r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : '<p class="muted small">No records yet.</p>';
+
+    document.querySelectorAll(".admin-tab").forEach(btn => btn.onclick = () => {
+      document.querySelectorAll(".admin-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+      btn.classList.add("active");
+      $("tab-" + btn.dataset.tab).classList.remove("hidden");
+    });
+
+    async function loadDashboard() {
+      const me = await api("/admin/me");
+      $("authGate").classList.add("hidden");
+      $("adminApp").classList.remove("hidden");
+      $("logoutBtn").classList.remove("hidden");
+      $("mfaBadge").classList.remove("hidden");
+      $("mfaBadge").className = me.mfa_enabled ? "pill-ok" : "pill-warn";
+      $("mfaBadge").textContent = me.mfa_enabled ? "2FA Active" : "2FA Not Enabled";
+      $("adminWho").textContent = `Signed in as ${me.email} · 2FA ${me.mfa_enabled ? "Verified" : "Recommended"}`;
+
+      const [m, a, c, l, t, j, p, mons, lics, fs, aud] = await Promise.all([
+        api("/admin/overview"), api("/admin/analytics"), api("/admin/customers"), api("/admin/leads"),
+        api("/admin/tickets"), api("/admin/jobs"), api("/admin/plans"), api("/admin/monitors"),
+        api("/admin/desktop-licenses"), api("/admin/free-scans"), api("/admin/audit")
+      ]);
+
+      const fmtUsd = minor => "$" + (Number(minor || 0) / 100).toFixed(2);
+      const kpis = [
+        ["Total Revenue", fmtUsd(a.total_business_minor), "Payments + Desktop"],
+        ["Estimated MRR", fmtUsd(a.estimated_mrr_minor), `${a.active_subscriptions} active subs`],
+        ["Desktop Licenses", `${m.desktop_licenses} (${m.desktop_licenses_bound} bound)`, fmtUsd(a.desktop_licenses_revenue_minor)],
+        ["24/7 Monitors", `${m.monitors_total} total`, `${m.monitors_up} up · ${m.monitors_down} down · ${m.monitors_defaced} defaced`],
+        ["Free VA Scans", m.free_scans, `${m.scans} queued jobs`],
+        ["CRM Leads", m.leads_total, `${m.leads_won} won`],
+        ["Open Tickets", m.open_tickets, `${m.open_incidents} open incidents`],
+        ["Customers / Assets", `${m.organizations} orgs`, `${m.assets} assets · ${m.open_findings} findings`],
+        ["Verified Payments", m.payments, fmtUsd(a.lifetime_verified_payments_minor)],
+        ["Active Agents", m.active_agents, `${m.users} total users`],
+      ];
+      $("metrics").innerHTML = kpis.map(([lbl, val, sub]) => `<div class="admin-card"><span class="muted small">${esc(lbl)}</span><b>${esc(val)}</b><span class="muted small">${esc(sub)}</span></div>`).join("");
+
+      $("freeScans").innerHTML = table(fs, [["Hostname", x => `<code>${esc(x.hostname)}</code>`], ["IP", x => esc(x.ip)], ["Scanned", x => esc(x.scanned_at)]]);
+      $("auditLog").innerHTML = table(aud, [["Action", x => `<b>${esc(x.action)}</b>`], ["Resource", x => esc((x.resource_type || "") + " " + (x.resource_id || ""))], ["When", x => esc(x.created_at)]]);
+
+      $("monitors").innerHTML = table(mons, [
+        ["Target URL", x => `<b>${esc(x.url)}</b><br><span class="muted small">${esc(x.email)}</span>`],
+        ["Status", x => `<span class="${x.last_status === "up" ? "pill-ok" : x.last_status === "down" || x.last_status === "defaced" ? "pill-err" : "pill-warn"}">${esc(x.last_status)}</span>`],
+        ["Plan / Interval", x => `${esc(x.plan_slug)} · ${x.interval_minutes}m`],
+        ["Enabled", x => x.enabled ? "Active" : "Paused"],
+        ["Manage", x => `<button class="btn secondary" data-mon-toggle="${esc(x.id)}" data-next="${x.enabled ? 0 : 1}">${x.enabled ? "Pause" : "Resume"}</button> <button class="btn secondary" data-mon-del="${esc(x.id)}">Delete</button>`]
+      ]);
+
+      $("licenses").innerHTML = table(lics, [
+        ["License Key", x => `<code>${esc(x.license_key)}</code>`],
+        ["Owner Email", x => esc(x.email)],
+        ["Bound Device", x => x.bound_device_name ? `${esc(x.bound_device_name)}<br><span class="muted small">${esc(x.bound_device_id)}</span>` : '<span class="muted small">Unbound</span>'],
+        ["Transfers", x => x.transfer_count],
+        ["Action", x => x.bound_device_id ? `<button class="btn secondary" data-lic-unbind="${esc(x.license_key)}">Unbind PC</button>` : "—"]
+      ]);
+
+      $("customers").innerHTML = table(c, [["Organization", x => esc(x.name)], ["Members", x => x.members], ["Assets", x => x.assets], ["Created", x => esc(x.created_at)]]);
+      $("leads").innerHTML = table(l, [["Lead", x => `<b>${esc(x.name)}</b><br>${esc(x.email)}<br>${esc(x.company)}<p class="small">${esc(x.message)}</p>`], ["Interest", x => esc(x.service_interest)], ["Status", x => `<select data-lead-status="${esc(x.id)}">${["new", "contacted", "qualified", "proposal", "won", "lost", "spam"].map(s => `<option ${s === x.status ? "selected" : ""}>${s}</option>`).join("")}</select>`], ["Save", x => `<button class="btn secondary" data-lead-save="${esc(x.id)}">Update</button>`]]);
+      $("tickets").innerHTML = table(t, [["Ticket", x => `<b>${esc(x.title)}</b><br><span class="muted small">${esc(x.org_id)}</span>`], ["Priority", x => esc(x.priority)], ["Status", x => `<select data-ticket-status="${esc(x.id)}">${["open", "in_progress", "waiting_customer", "resolved", "closed"].map(s => `<option ${s === x.status ? "selected" : ""}>${s}</option>`).join("")}</select>`], ["Actions", x => `<button class="btn secondary" data-ticket-save="${esc(x.id)}">Update</button> <button class="btn secondary" data-ticket-view="${esc(x.id)}">Reply</button>`]]);
+      $("jobs").innerHTML = table(j, [["Job", x => esc(x.id)], ["Org", x => esc(x.org_id)], ["Profile", x => esc(x.profile)], ["Status", x => esc(x.status)], ["Created", x => esc(x.created_at)]]);
+      $("plans").innerHTML = table(p, [["Plan", x => `<b>${esc(x.name)}</b> <span class="muted small">(${esc(x.slug)})</span>`], ["Amount (minor)", x => `<input type="number" style="width:110px" data-plan-amt="${esc(x.slug)}" value="${x.amount_minor}">`], ["Currency", x => esc(x.currency)], ["Interval", x => esc(x.interval)], ["Save", x => `<button class="btn secondary" data-plan-save="${esc(x.slug)}" data-plan-name="${esc(x.name)}" data-plan-desc="${esc(x.description)}" data-plan-curr="${esc(x.currency)}">Save Price</button>`]]);
+
+      document.querySelectorAll("[data-mon-toggle]").forEach(b => b.onclick = async () => { await api("/admin/monitors/" + b.dataset.monToggle, { method: "PATCH", body: JSON.stringify({ enabled: b.dataset.next === "1" }) }); note("Monitor updated."); loadDashboard(); });
+      document.querySelectorAll("[data-mon-del]").forEach(b => b.onclick = async () => { await api("/admin/monitors/" + b.dataset.monDel, { method: "DELETE" }); note("Monitor deleted."); loadDashboard(); });
+      document.querySelectorAll("[data-lic-unbind]").forEach(b => b.onclick = async () => { await api("/admin/desktop-licenses/" + encodeURIComponent(b.dataset.licUnbind) + "/unbind", { method: "POST" }); note("Device unbound from license."); loadDashboard(); });
+      document.querySelectorAll("[data-lead-save]").forEach(b => b.onclick = async () => { await api("/admin/leads/" + b.dataset.leadSave, { method: "PATCH", body: JSON.stringify({ status: document.querySelector(`[data-lead-status="${b.dataset.leadSave}"]`).value }) }); note("Lead status updated."); });
+      document.querySelectorAll("[data-ticket-save]").forEach(b => b.onclick = async () => { await api("/admin/tickets/" + b.dataset.ticketSave, { method: "PATCH", body: JSON.stringify({ status: document.querySelector(`[data-ticket-status="${b.dataset.ticketSave}"]`).value }) }); note("Ticket updated."); });
+      document.querySelectorAll("[data-ticket-view]").forEach(b => b.onclick = async () => { const d = await api("/admin/tickets/" + b.dataset.ticketView); const msg = prompt("Ticket: " + d.title + "\n\n" + d.messages.map(m => (m.is_internal ? "[INTERNAL] " : "") + m.message).join("\n---\n") + "\n\nReply (prefix /internal for internal note):"); if (msg) { const internal = msg.startsWith("/internal "); await api("/admin/tickets/" + b.dataset.ticketView + "/messages", { method: "POST", body: JSON.stringify({ message: internal ? msg.slice(10) : msg, is_internal: internal }) }); note("Reply sent."); } });
+      document.querySelectorAll("[data-plan-save]").forEach(b => b.onclick = async () => { const amt = Number(document.querySelector(`[data-plan-amt="${b.dataset.planSave}"]`).value); await api("/admin/plans/" + b.dataset.planSave, { method: "PUT", body: JSON.stringify({ name: b.dataset.planName, description: b.dataset.planDesc, amount_minor: amt, currency: b.dataset.planCurr, active: true, features: {} }) }); note("Plan price updated."); loadDashboard(); });
+    }
+
+    $("loginForm").onsubmit = async e => {
+      e.preventDefault();
+      $("authMsg").innerHTML = "";
+      try {
+        const res = await api("/auth/login", { method: "POST", body: JSON.stringify({ email: $("admEmail").value.trim(), password: $("admPass").value }) });
+        if (res.mfa_required) {
+          $("loginForm").classList.add("hidden");
+          $("mfaForm").classList.remove("hidden");
+          $("mfaCode").focus();
+        } else {
+          await loadDashboard();
+        }
+      } catch (err) { note(err.message, true, "authMsg"); }
+    };
+
+    $("mfaForm").onsubmit = async e => {
+      e.preventDefault();
+      $("authMsg").innerHTML = "";
+      try {
+        await api("/auth/mfa/verify", { method: "POST", body: JSON.stringify({ code: $("mfaCode").value.trim() }) });
+        await loadDashboard();
+      } catch (err) { note(err.message, true, "authMsg"); }
+    };
+
+    $("setup2faBtn").onclick = async () => {
+      $("mfaSetupBox").classList.toggle("hidden");
+      if (!$("mfaSetupBox").classList.contains("hidden")) {
+        try {
+          const r = await api("/auth/mfa/setup", { method: "POST" });
+          $("mfaSecretOut").innerHTML = `Add secret <code>${esc(r.secret)}</code> to Google Authenticator / Authy, then enter the 6-digit code below.`;
+        } catch (err) { $("mfaSecretOut").textContent = err.message; }
+      }
+    };
+
+    $("confirm2faBtn").onclick = async () => {
+      try {
+        await api("/auth/mfa/enable", { method: "POST", body: JSON.stringify({ code: $("enable2faCode").value.trim() }) });
+        $("mfaSetupBox").classList.add("hidden");
+        note("2FA (TOTP) enabled on your admin account.");
+        loadDashboard();
+      } catch (err) { note(err.message, true); }
+    };
+
+    $("logoutBtn").onclick = async () => { await api("/auth/logout", { method: "POST" }).catch(() => {}); location.reload(); };
+    $("refresh").onclick = () => loadDashboard().catch(e => note(e.message, true));
+    $("syncKev").onclick = async () => { try { const r = await api("/threat-intel/kev/sync", { method: "POST" }); note("CISA KEV sync queued: " + r.task_id); } catch (e) { note(e.message, true); } };
+
+    loadDashboard().catch(() => { $("authGate").classList.remove("hidden"); $("adminApp").classList.add("hidden"); });
+  </script>
+</body>
+</html>
