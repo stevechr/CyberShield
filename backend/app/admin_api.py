@@ -222,6 +222,11 @@ def list_audit_events(db:Session=Depends(get_db),admin:User=Depends(platform_adm
     rows=db.query(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(100).all()
     return [{"id":e.id,"action":e.action,"resource_type":e.resource_type,"resource_id":e.resource_id,"details":e.details,"created_at":e.created_at} for e in rows]
 
+@router.get("/monitor-events")
+def list_monitor_events(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
+    rows=db.execute(text("SELECT id,monitor_id,event_type,status_code,latency_ms,detail,created_at FROM website_monitor_events ORDER BY created_at DESC LIMIT 100")).fetchall()
+    return [{"id":r[0],"monitor_id":r[1],"event_type":r[2],"status_code":r[3],"latency_ms":r[4],"detail":r[5],"created_at":str(r[6] or "")} for r in rows]
+
 @router.get("/plans")
 def plans(db:Session=Depends(get_db),admin:User=Depends(platform_admin)):
     rows=db.query(Plan).order_by(Plan.amount_minor.asc()).all()

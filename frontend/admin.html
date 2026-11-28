@@ -122,6 +122,7 @@
 
       <div id="tab-monitors" class="tab-pane hidden">
         <section class="admin-box"><h2>All 24/7 Website Monitors</h2><div id="monitors"></div></section>
+        <section class="admin-box"><h2>Recent 24/7 Monitor Events</h2><div id="monitorEvents"></div></section>
       </div>
 
       <div id="tab-licenses" class="tab-pane hidden">
@@ -175,10 +176,10 @@
       $("mfaBadge").textContent = me.mfa_enabled ? "2FA Active" : "2FA Not Enabled";
       $("adminWho").textContent = `Signed in as ${me.email} · 2FA ${me.mfa_enabled ? "Verified" : "Recommended"}`;
 
-      const [m, a, c, l, t, j, p, mons, lics, fs, aud] = await Promise.all([
+      const [m, a, c, l, t, j, p, mons, mevs, lics, fs, aud] = await Promise.all([
         api("/admin/overview"), api("/admin/analytics"), api("/admin/customers"), api("/admin/leads"),
         api("/admin/tickets"), api("/admin/jobs"), api("/admin/plans"), api("/admin/monitors"),
-        api("/admin/desktop-licenses"), api("/admin/free-scans"), api("/admin/audit")
+        api("/admin/monitor-events"), api("/admin/desktop-licenses"), api("/admin/free-scans"), api("/admin/audit")
       ]);
 
       const fmtUsd = minor => "$" + (Number(minor || 0) / 100).toFixed(2);
@@ -205,6 +206,13 @@
         ["Plan / Interval", x => `${esc(x.plan_slug)} · ${x.interval_minutes}m`],
         ["Enabled", x => x.enabled ? "Active" : "Paused"],
         ["Manage", x => `<button class="btn secondary" data-mon-toggle="${esc(x.id)}" data-next="${x.enabled ? 0 : 1}">${x.enabled ? "Pause" : "Resume"}</button> <button class="btn secondary" data-mon-del="${esc(x.id)}">Delete</button>`]
+      ]);
+      $("monitorEvents").innerHTML = table(mevs, [
+        ["Event", x => `<b>${esc(x.event_type)}</b>`],
+        ["Monitor ID", x => `<code>${esc(x.monitor_id)}</code>`],
+        ["HTTP / Latency", x => `${esc(x.status_code ?? "—")} · ${esc(x.latency_ms ?? 0)} ms`],
+        ["Detail", x => esc(x.detail)],
+        ["Time", x => esc(x.created_at)]
       ]);
 
       $("licenses").innerHTML = table(lics, [
