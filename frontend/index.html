@@ -4,612 +4,113 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Free Website Security Scan | Cybersoft Shield</title>
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Cybersoft Shield">
-<meta property="og:title" content="Free Website Security Scan | Cybersoft Shield">
-<meta property="og:description" content="Run a free web security baseline scan on any public hostname. Checks TLS certificate, HSTS, CSP, security headers and HTTP redirect — no login required.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Free Website Security Scan | Cybersoft Shield">
-<meta name="twitter:description" content="Run a free web security baseline scan on any public hostname. Checks TLS certificate, HSTS, CSP, security headers and HTTP redirect — no login required.">
-  <meta name="description"
-    content="Run a free web security baseline scan on any public hostname. Checks TLS certificate, HSTS, CSP, security headers and HTTP redirect — no login required.">
-  <meta name="theme-color" content="#f6f8fb">
+  <title>Cybersoft Shield — Vulnerability Assessment &amp; 24/7 Security Monitoring</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cybersoft Shield">
+  <meta property="og:title" content="Cybersoft Shield — Vulnerability Assessment &amp; 24/7 Security Monitoring">
+  <meta property="og:description" content="Instant Free Web VA Scans, Pay-Per-Scan Deep Assessments, 24/7 Uptime &amp; Defacement Monitoring, Free URL/Malware Tools, and Offline Desktop VA (.exe/.command/.sh).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Cybersoft Shield — Vulnerability Assessment &amp; 24/7 Security Monitoring">
+  <meta name="twitter:description" content="Instant Free Web VA Scans, Pay-Per-Scan Deep Assessments, 24/7 Uptime &amp; Defacement Monitoring, Free URL/Malware Tools, and Offline Desktop VA (.exe/.command/.sh).">
+  <meta name="description" content="Instant Free Web VA Scans, Pay-Per-Scan Deep Assessments, 24/7 Uptime &amp; Defacement Monitoring, Free URL/Malware Tools, and Offline Desktop VA (.exe/.command/.sh).">
+  <meta name="theme-color" content="#f4f8fe">
   <link rel="stylesheet" href="/site.css?v=4">
   <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("cs_theme")==="dark"?"dark":"light");}catch(_){}</script>
   <script defer src="/site.js?v=3"></script>
-  <style>
-    .scan-wrap {
-      max-width: 880px;
-      margin: 0 auto;
-      padding: 24px 24px 80px
-    }
-
-    .scan-hero {
-      text-align: left;
-      padding: 36px 0 24px
-    }
-
-    .scan-hero h1 {
-      font-size: clamp(28px, 4.2vw, 42px);
-      margin: 10px 0 10px
-    }
-
-    .scan-hero .lead {
-      max-width: 620px;
-      margin: 0
-    }
-
-    .scan-card {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      padding: 28px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px
-    }
-
-    .host-row {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end
-    }
-
-    .host-row input {
-      flex: 1;
-      font-size: 14.5px;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      border-radius: 8px
-    }
-
-    .host-row .btn {
-      white-space: nowrap;
-      padding: 11px 20px;
-      font-size: 13.5px;
-      border-radius: 8px
-    }
-
-    .consent-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin: 14px 0 0;
-      cursor: pointer;
-      font-size: 13px;
-      color: var(--muted)
-    }
-
-    .consent-row input[type=checkbox] {
-      width: 15px;
-      height: 15px;
-      margin-top: 3px;
-      accent-color: var(--accent);
-      flex-shrink: 0
-    }
-
-    .scope-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 18px 0 0
-    }
-
-    .scope-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 11.5px;
-      color: var(--muted);
-      background: var(--bg)
-    }
-
-    .scope-tag.ok {
-      border-color: var(--line);
-      color: #cbd5e1;
-    }
-
-    .progress-wrap {
-      text-align: center;
-      padding: 28px 0;
-      display: none
-    }
-
-    .spinner {
-      width: 34px;
-      height: 34px;
-      border: 2px solid var(--line);
-      border-top-color: var(--heading);
-      border-radius: 50%;
-      animation: spin .8s linear infinite;
-      margin: 0 auto 12px
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg)
-      }
-    }
-
-    .results-card {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      padding: 28px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-      display: none
-    }
-
-    .results-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 20px
-    }
-
-    .score-ring {
-      width: 58px;
-      height: 58px;
-      border-radius: 10px;
-      border: 2px solid var(--line);
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-      font-weight: 700;
-      background: var(--bg)
-    }
-
-    .checks-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 20px
-    }
-
-    .check-cell {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 13px 14px;
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      background: var(--bg)
-    }
-
-    .check-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      margin-top: 6px;
-      flex-shrink: 0;
-      background: var(--muted)
-    }
-
-    .check-info b {
-      font-size: 13px;
-      display: block;
-      color: var(--heading)
-    }
-
-    .check-info span {
-      font-size: 12.5px;
-      color: var(--muted)
-    }
-
-    .finding-row {
-      border: 1px solid var(--line);
-      border-left: 3px solid var(--line);
-      padding: 14px 16px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      background: var(--bg)
-    }
-
-    .finding-row.critical { border-left-color: #ef4444 }
-    .finding-row.high { border-left-color: #f97316 }
-    .finding-row.medium { border-left-color: #eab308 }
-    .finding-row.low { border-left-color: #60a5fa }
-    .finding-row.info { border-left-color: #64748b }
-
-    
-
-    .clean-banner {
-      text-align: center;
-      padding: 28px;
-      color: var(--emerald)
-    }
-
-    .upgrade-cta {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      padding: 28px;
-      box-shadow: var(--shadow);
-      margin-top: 18px
-    }
-
-    .feature-cols {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin: 20px 0
-    }
-
-    .feature-col {
-      text-align: left;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 16px;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column
-    }
-
-    .feature-col h4 {
-      font-size: 13.5px;
-      color: var(--heading);
-      margin: 0 0 8px
-    }
-
-    .feature-col ul {
-      margin: 0;
-      padding: 0 0 0 16px;
-      color: var(--muted);
-      font-size: 12.5px;
-      flex: 1
-    }
-
-    .feature-col ul li {
-      margin: 4px 0
-    }
-
-    @media(max-width:680px) {
-      .host-row { flex-direction: column }
-      .checks-grid { grid-template-columns: 1fr }
-      .feature-cols { grid-template-columns: 1fr }
-    }
-  </style>
 </head>
 
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span><span>CYBERSOFT SHIELD<small
-            style="display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600">SECURITY
-            COMMAND</small></span></a>
-      <nav class="nav-links"><a href="/free-scan.html" class="active-nav">Free Scan</a><a href="/pay-scan.html">Pay &amp; Scan</a><a href="/monitor.html">24/7 Monitor</a><a href="/tools.html">Free Tools</a><a href="/download.html">Download</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Contact</a></nav>
+      <a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span><span>CYBERSOFT SHIELD<small style="display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600">SECURITY COMMAND</small></span></a>
+      <nav class="nav-links"><a href="/free-scan.html">Free Scan</a><a href="/pay-scan.html">Pay &amp; Scan</a><a href="/monitor.html">24/7 Monitor</a><a href="/tools.html">Free Tools</a><a href="/download.html">Download</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Contact</a></nav>
     </div>
   </header>
 
-  <div class="scan-wrap">
-    <div class="scan-hero">
-      <span class="eyebrow">FREE · NO LOGIN OR CREDIT CARD REQUIRED</span>
-      <h1>Instant Website Security Check</h1>
-      <p class="lead muted">Enter any public domain and get an immediate baseline security report — TLS certificate
-        health, HTTPS redirect, and critical security headers. <strong style="color:var(--text)">Limited to web-baseline
-          scope.</strong></p>
+  <main>
+    <section class="container hero">
+      <div>
+        <span class="eyebrow">ENTERPRISE SECURITY COMMAND · WEB &amp; DESKTOP</span>
+        <h1>Evidence-Driven Vulnerability Assessment &amp; 24/7 Monitoring.</h1>
+        <p class="lead">Verify TLS, security headers, open services, malware, and defacement risk in seconds — online via our web platform or 100% offline with the standalone Desktop VA Suite.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
+          <a class="btn primary" href="/free-scan.html">Run Free VA Scan</a>
+          <a class="btn secondary" href="/download.html">Download Desktop VA (.exe)</a>
+        </div>
+      </div>
+      <div class="box" style="margin:0">
+        <span class="eyebrow">LIVE PLATFORM SNAPSHOT</span>
+        <h3 style="margin:10px 0 8px">Unified Web, LAN &amp; Source Security</h3>
+        <div class="console">
+          <div>[+] Free Web VA: TLS, 6 Headers, HTTP-&gt;HTTPS</div>
+          <div>[+] Pay &amp; Scan: Deep Port, Path &amp; Header Audit</div>
+          <div>[+] 24/7 Monitor: Uptime, TLS &amp; Defacement Alerts</div>
+          <div>[+] Free Tools: URL Spam &amp; File Malware Check</div>
+          <div>[+] Desktop Suite: CIDR, WAS, SAST, PDF/HTML/CSV</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">PLATFORM MODULES</span>
+          <h2>Choose the right tool for every security check.</h2>
+          <p class="muted">Every module focuses on verified observations, clear severity ratings, and actionable remediation.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <span class="eyebrow">FREE · NO LOGIN</span>
+            <h3 style="margin-top:10px">Free Web VA Scan</h3>
+            <p>Check any public hostname for TLS certificate validity, 14-day expiry, 6 core security headers, and HTTP-to-HTTPS redirects.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/free-scan.html">Open Free Scan</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">PAY PER SCAN</span>
+            <h3 style="margin-top:10px">Pay &amp; Scan</h3>
+            <p>Run deeper Basic, Standard, or Advanced assessments on demand with no monthly subscription required.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/pay-scan.html">Select a Tier</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">CONTINUOUS</span>
+            <h3 style="margin-top:10px">24/7 Monitor</h3>
+            <p>Track website uptime, response latency, TLS expiry, and unexpected HTML/defacement changes around the clock.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/monitor.html">Open 24/7 Monitor</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">FREE UTILITIES</span>
+            <h3 style="margin-top:10px">URL &amp; File Malware Tools</h3>
+            <p>Verify whether a URL is legitimate or phishing/spam, and inspect uploaded files for malware signatures and suspicious headers.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/tools.html">Open Free Tools</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">WINDOWS · MACOS · LINUX</span>
+            <h3 style="margin-top:10px">Desktop VA Application</h3>
+            <p>Offline Web/LAN scanner with Qualys-style QID/TruRisk scoring, CIDR subnet discovery, ZIP/source SAST, scheduled scans, and PDF/HTML/CSV export.</p>
+            <div style="margin-top:16px"><a class="btn primary" href="/download.html">Download Desktop App</a></div>
+          </article>
+          <article class="card">
+            <span class="eyebrow">PLANS &amp; ADVISORY</span>
+            <h3 style="margin-top:10px">Pricing &amp; Contact</h3>
+            <p>Compare scan tiers, single-device desktop licensing, and enterprise support options tailored to your team.</p>
+            <div style="margin-top:16px"><a class="btn secondary" href="/pricing.html">View Pricing</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span> CYBERSOFT SHIELD</a>
+        <p class="small">Evidence-driven cybersecurity monitoring and assessment for growing organizations.</p>
+        <p class="small">© 2026 Cybersoft Shield Solutions. All rights reserved.</p>
+      </div>
+      <div><h4>Tools</h4><a href="/free-scan.html">Free Scan</a><a href="/pay-scan.html">Pay &amp; Scan</a><a href="/monitor.html">24/7 Monitor</a><a href="/tools.html">Free Tools</a></div>
+      <div><h4>Desktop &amp; Plans</h4><a href="/download.html">Download App</a><a href="/pricing.html">Pricing</a><a href="/services.html">Services</a><a href="/about.html">About</a></div>
+      <div><h4>Company</h4><a href="/contact.html">Contact</a><a href="/privacy-policy.html">Privacy</a><a href="/terms-of-service.html">Terms</a><a href="/service-level-agreement.html">SLA</a></div>
     </div>
-
-    <!-- Scan card -->
-    <div class="scan-card">
-      <div id="quotaBlock" style="margin-bottom:20px">
-        <div style="display:flex;justify-content:space-between;font-size:13px"><span class="muted">Free web-baseline VA
-            scan</span><span id="quotaLabel" style="font-weight:700;color:var(--blue)">Available</span></div>
-        <div class="muted small" id="quotaNote">Web-only baseline scope (HTTP/HTTPS, TLS &amp; security headers). No
-          login or credit card required.</div>
-      </div>
-
-      <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px">Hostname or URL to scan — e.g. <code>https://example.com</code></label>
-      <div class="host-row">
-        <input id="hostInput" type="text" placeholder="https://example.com" autocomplete="off" spellcheck="false">
-        <button class="btn primary" id="scanBtn">Run Scan</button>
-      </div>
-      <label class="consent-row">
-        <input type="checkbox" id="consentCb">
-        <span>I confirm I am authorised to run a security assessment against this hostname. This tool performs passive
-          HTTP/TLS checks only — no exploitation, no intrusive probing.</span>
-      </label>
-      <div id="scanMsg" style="margin-top:12px"></div>
-
-      <div class="scope-tags">
-        <span class="scope-tag ok">IP &amp; CMS detection</span>
-        <span class="scope-tag ok">TLS certificate</span>
-        <span class="scope-tag ok">HTTPS redirect</span>
-        <span class="scope-tag ok">HSTS header</span>
-        <span class="scope-tag ok">Content-Security-Policy</span>
-        <span class="scope-tag ok">X-Content-Type-Options</span>
-        <span class="scope-tag ok">Referrer-Policy</span>
-      </div>
-    </div>
-
-    <!-- Progress -->
-    <div class="progress-wrap" id="progressWrap">
-      <div class="spinner"></div>
-      <p class="muted" id="progressText">Connecting to <span id="progressHost"></span>…</p>
-      <p class="muted small">Passive checks only. Typically completes in 10–25 s.</p>
-    </div>
-
-    <!-- Results -->
-    <div class="results-card" id="resultsCard">
-      <div class="results-header">
-        <div>
-          <div class="eyebrow" style="margin-bottom:8px">SCAN COMPLETE</div>
-          <h2 id="resultsHost" style="margin:0;font-size:24px"></h2>
-          <p class="muted small" id="resultsTime" style="margin:4px 0 0"></p>
-        </div>
-        <div id="scoreRing" class="score-ring"></div>
-      </div>
-
-      <div class="checks-grid" id="metaGrid" style="margin-bottom:12px"></div>
-      <div class="checks-grid" id="checksGrid"></div>
-
-      <div id="findingsSection">
-        <h3 style="margin:0 0 14px">Findings</h3>
-        <div id="findingsList"></div>
-      </div>
-
-      <div style="margin-top:18px;text-align:right">
-        <button class="btn" id="scanAgainBtn">Scan another domain</button>
-        <a class="btn primary" href="/pricing.html" style="margin-left:8px">Pay-per-scan options →</a>
-      </div>
-    </div>
-
-    <!-- Pay per scan CTA -->
-    <div class="upgrade-cta">
-      <span class="eyebrow" style="margin-bottom:12px;display:inline-block">FULL AUTOMATED VA</span>
-      <h2 style="font-size:clamp(22px,3vw,30px);margin:0 0 10px">Go deeper with automated VA evidence — pay per scan</h2>
-      <p class="muted" style="max-width:560px;margin:0 auto 24px">Fully automated vulnerability assessment leveled by scan
-        depth and evidence detail. No login or subscription required.</p>
-      <div class="feature-cols">
-        <div class="feature-col">
-          <h4>Basic — $14.99/scan</h4>
-          <ul>
-            <li>Web baseline &amp; SSL/TLS</li>
-            <li>IP &amp; CMS detection</li>
-            <li>Security header audit</li>
-          </ul><a class="btn secondary" style="margin-top:10px;width:100%" href="/pay-scan.html?tier=basic-scan">Pay &amp;
-            Scan</a>
-        </div>
-        <div class="feature-col">
-          <h4>Standard — $29.99/scan</h4>
-          <ul>
-            <li>Everything in Basic</li>
-            <li>Cookies, CORS &amp; SPF/DMARC</li>
-            <li>Sensitive path exposure</li>
-          </ul><a class="btn primary" style="margin-top:10px;width:100%" href="/pay-scan.html?tier=standard-scan">Pay
-            &amp; Scan</a>
-        </div>
-        <div class="feature-col">
-          <h4>Advanced — $49.99/scan</h4>
-          <ul>
-            <li>Everything in Standard</li>
-            <li>TCP port &amp; banner scan</li>
-            <li>TLS cipher &amp; JSON evidence</li>
-          </ul><a class="btn secondary" style="margin-top:10px;width:100%" href="/pay-scan.html?tier=advanced-scan">Pay
-            &amp; Scan</a>
-        </div>
-      </div>
-      <a class="btn primary" href="/pay-scan.html" style="margin-right:10px">Pay &amp; Scan now</a>
-      <a class="btn secondary" href="/monitor.html" style="margin-right:10px">24/7 Website Monitor</a>
-      <a class="btn secondary" href="/pricing.html">Compare all tiers</a>
-    </div>
-
-    <!-- Why Scanning & 24/7 Monitoring Matter -->
-    <div class="box" style="margin-top:24px">
-      <span class="eyebrow">WHY IT MATTERS</span>
-      <h2 style="font-size:22px;margin:8px 0 8px">Websites break silently between deployments.</h2>
-      <p class="muted small" style="margin:0 0 18px;max-width:660px">Most web incidents start with routine oversights — an unrenewed TLS certificate, a missing security header after a proxy change, an accidentally exposed configuration file, or unauthorized page tampering.</p>
-      <div class="feature-cols" style="margin:0">
-        <div class="feature-col">
-          <h4>Prevent Silent Exposure</h4>
-          <p class="muted small" style="margin:0">Automated VA checks catch expired certificates, weak CORS/cookie rules, missing SPF/DMARC, and leaked files like <code>/.env</code> or <code>/.git/HEAD</code> before attackers exploit them.</p>
-        </div>
-        <div class="feature-col">
-          <h4>Catch Downtime &amp; Defacement</h4>
-          <p class="muted small" style="margin:0">24/7 monitoring verifies live availability and detects unexpected page changes or defacement indicators, alerting your team by email within minutes.</p>
-        </div>
-        <div class="feature-col">
-          <h4>Protect Customer Trust</h4>
-          <p class="muted small" style="margin:0">Visitors and enterprise buyers expect valid TLS, strong browser security policies, and reliable uptime. Evidence-backed checks keep your posture verifiable.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Trust & Safety Guarantees -->
-    <div class="box">
-      <span class="eyebrow">HOW YOU CAN TRUST EVERY SCAN</span>
-      <h2 style="font-size:22px;margin:8px 0 14px">Non-destructive, authorized, and grounded in proof.</h2>
-      <div class="checks-grid" style="margin-bottom:0">
-        <div class="check-cell">
-          <div class="check-dot" style="background:#10b981"></div>
-          <div class="check-info"><b>Zero-Impact Read-Only Checks</b><span>No exploit payloads, no brute force, and no intrusive load. Safe to run against production sites.</span></div>
-        </div>
-        <div class="check-cell">
-          <div class="check-dot" style="background:#10b981"></div>
-          <div class="check-info"><b>Verifiable Evidence Only</b><span>Every finding is backed by raw observed headers, DNS records, TLS dates, or status codes — never generic guesswork.</span></div>
-        </div>
-        <div class="check-cell">
-          <div class="check-dot" style="background:#10b981"></div>
-          <div class="check-info"><b>Strict SSRF &amp; Scope Controls</b><span>Only publicly routable domains are tested; private networks, localhost, and internal IPs are strictly blocked.</span></div>
-        </div>
-        <div class="check-cell">
-          <div class="check-dot" style="background:#10b981"></div>
-          <div class="check-info"><b>No Forced Accounts or Lock-In</b><span>Run baseline scans free anytime, pay only per deep VA scan, or choose fixed-term 24/7 monitoring.</span></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <footer class="footer"><div class="container footer-grid">
-    <div><a class="brand" href="/"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg></span> CYBERSOFT SHIELD</a><p class="small">Evidence-driven cybersecurity monitoring and assessment.</p><p class="small">© 2026 Cybersoft Shield Solutions. All rights reserved.</p></div>
-    <div><h4>Platform</h4><a href="/free-scan.html">Free Scan</a><a href="/pay-scan.html">Pay &amp; Scan</a><a href="/monitor.html">24/7 Monitor</a><a href="/pricing.html">Pricing</a></div>
-    <div><h4>Services</h4><a href="/services.html">Services</a><a href="/vulnerability-assessment.html">Vulnerability Assessment</a></div>
-    <div><h4>Company</h4><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy-policy.html">Privacy</a><a href="/terms-of-service.html">Terms</a></div>
-  </div></footer>
-
-    <script>
-      const API = "/api";
-      async function apiFetch(path, opts = {}) {
-        const h = new Headers(opts.headers || {});
-        if (opts.body && !(opts.body instanceof FormData)) h.set("Content-Type", "application/json");
-        const r = await fetch(API + path, { ...opts, headers: h, cache: "no-store" });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data.detail || `Error ${r.status}`);
-        return data;
-      }
-      function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-      function msg(el, text, isErr) { el.innerHTML = `<div class="notice ${isErr ? "error" : ""}">${esc(text)}</div>`; }
-
-      // --- Status ---
-      async function loadQuota() {
-        try {
-          const s = await apiFetch("/free-scan/status");
-          if (s.scope) document.getElementById("quotaNote").textContent = s.scope;
-        } catch (_) { }
-      }
-
-      // --- Scan ---
-      function sevColor(sev) {
-        return { critical: "#ff4d5c", high: "#ff8c42", medium: "#f3c66f", low: "#72aaff", info: "#4b7a99" }[sev] || "#4b7a99";
-      }
-      function checkLabel(type) {
-        return { https_head: "HTTPS connection", http_head: "HTTP connection" }[type] || type.replace(/_/g, " ");
-      }
-      function checkIcon(status) { return status === "passed" ? "PASS" : "FAIL"; }
-      function tlsDetail(ev) {
-        if (!ev) return "";
-        if (ev.status_code !== undefined) {
-          let d = `HTTP ${ev.status_code}`;
-          if (ev.tls) d += ` · TLS valid`;
-          if (ev.tls_days_left !== undefined) d += ` · ${ev.tls_days_left}d left`;
-          if (ev.latency_ms !== undefined) d += ` · ${ev.latency_ms}ms`;
-          return d;
-        }
-        return ev.reason || "";
-      }
-
-      function renderResults(r) {
-        const res = r.result;
-        document.getElementById("resultsHost").textContent = r.hostname;
-        document.getElementById("resultsTime").textContent =
-          `Completed ${new Date(res.completed_at).toLocaleString()} · Web baseline scope`;
-
-        // Score ring
-        const total = res.findings.length;
-        const crit = res.findings.filter(f => f.severity === "critical").length;
-        const high = res.findings.filter(f => f.severity === "high").length;
-        const color = crit > 0 ? "var(--danger)" : high > 0 ? "#f97316" : total === 0 ? "var(--emerald)" : "var(--gold)";
-        const grade = crit > 0 ? "D" : high > 0 ? "C" : total <= 1 ? "A" : total <= 3 ? "B" : "C";
-        const ring = document.getElementById("scoreRing");
-        ring.textContent = grade;
-        ring.style.borderColor = color;
-        ring.style.color = color;
-
-        // IP, CMS, Hosting, TLS Expiry & Website Description
-        const ips = (res.resolved_addresses && res.resolved_addresses.length) ? res.resolved_addresses.join(", ") : (res.primary_ip || "Unavailable");
-        const cms = res.cms || {};
-        const cmsText = (cms.name && cms.name !== "Not detected"
-          ? `${cms.name} (${cms.confidence} confidence)${cms.server ? " · " + cms.server : ""}`
-          : `Not detected${cms.server ? " · Server: " + cms.server : ""}`)
-          + ((cms.technologies && cms.technologies.length) ? ` · Stack: ${cms.technologies.join(", ")}` : "");
-        const hosting = res.hosting || {};
-        const hostingText = hosting.provider ? `${hosting.provider}${hosting.ptr && hosting.ptr !== hosting.provider ? " (" + hosting.ptr + ")" : ""}` : "Unknown";
-        const httpsCheck = (res.checks || []).find(c => c.type === "https_head");
-        const tlsExp = res.tls_expires_at || (httpsCheck && httpsCheck.evidence && httpsCheck.evidence.tls_expires_at) || null;
-        const tlsDays = httpsCheck && httpsCheck.evidence && httpsCheck.evidence.tls_days_left;
-        const tlsExpText = tlsExp ? `${tlsExp}${tlsDays !== undefined && tlsDays !== null ? ` (${tlsDays}d left)` : ""}` : "No TLS / Unavailable";
-        const siteInfo = res.site_info || {};
-        const rawDesc = siteInfo.description || siteInfo.title || "No meta description found";
-        const descText = rawDesc.length > 110 ? rawDesc.slice(0, 107).replace(/\s+\S*$/, "") + "…" : rawDesc;
-        document.getElementById("metaGrid").innerHTML = `
-    <div class="check-cell"><div class="check-dot" style="background:#60a5fa"></div><div class="check-info"><b>Resolved IP</b><span style="font-family:ui-monospace,monospace">${esc(ips)}</span></div></div>
-    <div class="check-cell"><div class="check-dot" style="background:#a78bfa"></div><div class="check-info"><b>Detected CMS</b><span>${esc(cmsText)}</span></div></div>
-    <div class="check-cell"><div class="check-dot" style="background:#38bdf8"></div><div class="check-info"><b>Hosting / Edge</b><span>${esc(hostingText)}</span></div></div>
-    <div class="check-cell"><div class="check-dot" style="background:#10b981"></div><div class="check-info"><b>TLS Expiring Date</b><span>${esc(tlsExpText)}</span></div></div>
-    <div class="check-cell" style="grid-column:1/-1"><div class="check-dot" style="background:#94a3b8"></div><div class="check-info"><b>Website Description</b><span>${esc(descText)}</span></div></div>`;
-
-        // Checks grid
-        document.getElementById("checksGrid").innerHTML = res.checks.map(c => `
-    <div class="check-cell" style="border-color:${c.status === "passed" ? "var(--badge-up-line)" : "var(--badge-down-line)"}">
-      <div class="check-dot" style="background:${c.status==='passed'?'var(--emerald)':'var(--danger)'}"></div>
-      <div class="check-info"><b>${esc(checkLabel(c.type))}</b><span>${esc(tlsDetail(c.evidence))}</span></div>
-    </div>`).join("");
-
-        // Findings (ordered: critical, high, medium, low, info)
-        const sevOrder = ["critical", "high", "medium", "low", "info"];
-        const fl = document.getElementById("findingsList");
-        if (res.findings.length === 0) {
-          fl.innerHTML = `<div class="clean-banner"><h3 style="color:var(--emerald);margin:0 0 6px">All checks passed!</h3><p class="muted">No findings on this baseline scan. Consider a full VA assessment for deeper coverage.</p></div>`;
-        } else {
-          const sorted = [...res.findings].sort((a, b) => {
-            const ia = sevOrder.indexOf((a.severity || "").toLowerCase());
-            const ib = sevOrder.indexOf((b.severity || "").toLowerCase());
-            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-          });
-          const counts = sevOrder.map(s => {
-            const n = sorted.filter(f => (f.severity || "").toLowerCase() === s).length;
-            return `<span class="sev ${s}" style="margin-right:6px">${s}: ${n}</span>`;
-          }).join("");
-          fl.innerHTML = `<div style="margin-bottom:14px">${counts}</div>` + sorted.map(f => `
-      <div class="finding-row ${esc(f.severity)}">
-        <span class="sev ${esc(f.severity)}">${esc(f.severity)}</span>
-        <b style="font-size:14px">${esc(f.title)}</b>
-        <p class="muted small" style="margin:4px 0 6px">${esc(f.description)}</p>
-        <div style="font-size:12px;color:var(--rec-ink)">Recommendation: ${esc(f.recommendation)}</div>
-      </div>`).join("");
-        }
-
-        document.getElementById("resultsCard").style.display = "block";
-        document.getElementById("resultsCard").scrollIntoView({ behavior: "smooth", block: "start" });
-        loadQuota();
-      }
-
-      document.getElementById("scanBtn").onclick = async () => {
-        const host = document.getElementById("hostInput").value.trim();
-        if (!host) { msg(document.getElementById("scanMsg"), "Please enter a hostname.", true); return; }
-        if (!document.getElementById("consentCb").checked) {
-          msg(document.getElementById("scanMsg"), "Please tick the authorisation checkbox before scanning.", true); return;
-        }
-        document.getElementById("scanMsg").innerHTML = "";
-        document.getElementById("progressHost").textContent = host;
-        document.getElementById("progressWrap").style.display = "block";
-        document.getElementById("resultsCard").style.display = "none";
-        document.getElementById("scanBtn").disabled = true;
-        document.getElementById("scanBtn").textContent = "Scanning…";
-        const steps = ["Resolving DNS…", `Connecting to ${host}…`, "Probing HTTPS…", "Checking HTTP redirect…", "Auditing security headers…", "Building report…"];
-        let si = 0;
-        const stepTimer = setInterval(() => { document.getElementById("progressText").textContent = steps[Math.min(si++, steps.length - 1)]; }, 3500);
-        try {
-          const r = await apiFetch("/free-scan", { method: "POST", body: JSON.stringify({ hostname: host, confirmed_authorised: true }) });
-          clearInterval(stepTimer);
-          document.getElementById("progressWrap").style.display = "none";
-          renderResults(r);
-        } catch (e) {
-          clearInterval(stepTimer);
-          document.getElementById("progressWrap").style.display = "none";
-          msg(document.getElementById("scanMsg"), e.message, true);
-        } finally {
-          document.getElementById("scanBtn").disabled = false;
-          document.getElementById("scanBtn").textContent = "Run Scan";
-        }
-      };
-
-      document.getElementById("hostInput").addEventListener("keydown", e => {
-        if (e.key === "Enter") document.getElementById("scanBtn").click();
-      });
-
-      document.getElementById("scanAgainBtn").onclick = () => {
-        document.getElementById("resultsCard").style.display = "none";
-        document.getElementById("hostInput").focus();
-      };
-
-      loadQuota();
-    </script>
+  </footer>
 </body>
-
 </html>
