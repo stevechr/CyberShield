@@ -113,63 +113,32 @@ def download_desktop_tool(platform_name: str):
         raise HTTPException(500, "Desktop package source not found.")
 
     script_bytes = DESKTOP_SCRIPT_PATH.read_bytes()
+    embedded = (
+        b"#!/usr/bin/env bash\n"
+        b"set -e\n"
+        b"exec python3 - \"$@\" <<'__CYBERSOFT_SHIELD_PY__'\n"
+        + script_bytes
+        + b"\n__CYBERSOFT_SHIELD_PY__\n"
+    )
+    if plat == "macos":
+        filename = f"CybersoftShieldVA-{DESKTOP_VERSION}.command"
+        return StreamingResponse(
+            io.BytesIO(embedded),
+            media_type="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    if plat == "linux":
+        filename = f"CybersoftShieldVA-{DESKTOP_VERSION}.sh"
+        return StreamingResponse(
+            io.BytesIO(embedded),
+            media_type="application/x-sh",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("shield_va_desktop.py", script_bytes)
-        readme = (
-            f"Cybersoft Shield Desktop VA Tool v{DESKTOP_VERSION} ({plat.upper()})\n"
-            "=========================================================\n"
-            "1. Ensure Python 3.9+ is installed (no external pip packages required).\n"
-            "2. Run the launcher for your OS:\n"
-            "   - Windows: double-click CybersoftShieldVA.bat\n"
-            "   - macOS:   double-click CybersoftShieldVA.command\n"
-            "   - Linux:   run ./cybersoft-shield-va.sh\n"
-            "3. Works 100% offline once installed! Free Basic mode matches the Web Free Scan criteria\n"
-            "   (TLS expiry & 14-day warning, HSTS/CSP/X-Frame-Options/X-Content-Type-Options/\n"
-            "   Permissions-Policy/Referrer-Policy, and HTTP->HTTPS redirect) plus LAN/localhost.\n"
-            "4. For Advanced scans (20-port LAN scan, ZIP/source audit), activate a single-device license key.\n"
-        )
-        zf.writestr("README.txt", readme)
-
-        if plat == "windows":
-            zf.writestr("CybersoftShieldVA.bat", "@echo off\r\npython \"%~dp0shield_va_desktop.py\"\r\nif errorlevel 1 pause\r\n")
-        elif plat == "macos":
-            info = zipfile.ZipInfo("CybersoftShieldVA.command")
-            info.external_attr = 0o755 << 16
-            zf.writestr(info, "#!/bin/bash\ncd \"$(dirname \"$0\")\"\npython3 shield_va_desktop.py\n")
-
-            plist = (
-                '<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
-                '<plist version="1.0"><dict>\n'
-                '<key>CFBundleName</key><string>CybersoftShieldVA</string>\n'
-                '<key>CFBundleDisplayName</key><string>Cybersoft Shield VA</string>\n'
-                '<key>CFBundleIdentifier</key><string>com.cybersoftshield.desktopva</string>\n'
-                f'<key>CFBundleVersion</key><string>{DESKTOP_VERSION}</string>\n'
-                '<key>CFBundleExecutable</key><string>CybersoftShieldVA</string>\n'
-                '<key>CFBundlePackageType</key><string>APPL</string>\n'
-                '</dict></plist>\n'
-            )
-            zf.writestr("CybersoftShieldVA.app/Contents/Info.plist", plist)
-            zf.writestr("CybersoftShieldVA.app/Contents/Resources/shield_va_desktop.py", script_bytes)
-            app_exec = zipfile.ZipInfo("CybersoftShieldVA.app/Contents/MacOS/CybersoftShieldVA")
-            app_exec.external_attr = 0o755 << 16
-            zf.writestr(app_exec, "#!/bin/bash\nDIR=\"$(cd \"$(dirname \"$0\")/../Resources\" && pwd)\"\nexec python3 \"$DIR/shield_va_desktop.py\" \"$@\"\n")
-        else:
-            info = zipfile.ZipInfo("cybersoft-shield-va.sh")
-            info.external_attr = 0o755 << 16
-            zf.writestr(info, "#!/usr/bin/env bash\ncd \"$(dirname \"$0\")\"\nexec python3 shield_va_desktop.py \"$@\"\n")
-            desktop_entry = (
-                "[Desktop Entry]\n"
-                "Type=Application\n"
-                "Name=Cybersoft Shield VA\n"
-                "Comment=Offline Web, LAN & Source Vulnerability Assessment\n"
-                "Exec=bash -c 'cd \"$(dirname \"%k\")\" && python3 shield_va_desktop.py'\n"
-                "Terminal=false\n"
-                "Categories=Security;Network;\n"
-            )
-            zf.writestr("CybersoftShieldVA.desktop", desktop_entry)
-
+        zf.writestr("CybersoftShieldVA.bat", "@echo off\r\npython \"%~dp0shield_va_desktop.py\"\r\nif errorlevel 1 pause\r\n")
     buf.seek(0)
     filename = f"cybersoft-shield-va-{plat}-{DESKTOP_VERSION}.zip"
     return StreamingResponse(

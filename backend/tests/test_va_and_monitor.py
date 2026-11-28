@@ -176,16 +176,15 @@ def test_desktop_downloads_licensing_transfer_and_zip_audit(tmp_path):
         assert dl_win.status_code == 200
         assert dl_win.content[:2] == b"MZ"
 
-        for plat, expected_launcher in [
-            ("macos", "CybersoftShieldVA.app/Contents/MacOS/CybersoftShieldVA"),
-            ("linux", "CybersoftShieldVA.desktop"),
+        for plat, expected_ext in [
+            ("macos", ".command"),
+            ("linux", ".sh"),
         ]:
             dl = client.get(f"/api/desktop/download/{plat}")
             assert dl.status_code == 200
-            with zipfile.ZipFile(io.BytesIO(dl.content), "r") as zf:
-                names = zf.namelist()
-                assert "shield_va_desktop.py" in names
-                assert expected_launcher in names
+            assert expected_ext in dl.headers.get("content-disposition", "")
+            assert dl.content.startswith(b"#!/usr/bin/env bash")
+            assert b"Cybersoft Shield Desktop VA" in dl.content
 
         # Issue -> Activate on PC1 -> Reject PC2 -> Transfer to PC2
         iss = client.post("/api/desktop/licenses/issue", json={"email": "owner@example.com"})
